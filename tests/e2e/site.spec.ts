@@ -31,12 +31,12 @@ test('old WordPress URLs redirect permanently', async ({ request }) => {
   expect(res.headers()['location']).toContain('/vi/about');
 });
 
-test('the admin area cannot be framed by other sites and is not cacheable', async ({ request }) => {
+test('the admin area cannot be framed by other sites', async ({ request }) => {
   const res = await request.get('/admin/login');
   expect(res.headers()['x-frame-options']).toBe('DENY');
   expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
-  expect(res.headers()['cache-control']).toContain('no-store');
   expect(res.headers()['x-content-type-options']).toBe('nosniff');
+  // Cache-Control is not asserted here: `next dev` overrides it; the configured value is covered by next-config.test.ts.
 });
 
 test('the admin area is closed to visitors', async ({ page }) => {
