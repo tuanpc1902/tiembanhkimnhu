@@ -150,6 +150,31 @@ describe('page and settings actions', () => {
     expect(en.certifications).toBe('ISO 22000:2018\nVSATTP');
   });
 
+  it('uploads, replaces and removes the hero image, deleting files nobody uses', async () => {
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#f00') }));
+    const first = getSettings('vi').heroImage;
+    expect(first).toMatch(/\.webp$/);
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ phone: '0344777818' })); // saving without touching the photo keeps it
+    expect(getSettings('vi').heroImage).toBe(first);
+
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#00f') }));
+    expect(getSettings('vi').heroImage).not.toBe(first);
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ removeHero: 'on' }));
+    expect(getSettings('vi').heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('rejects a non-image hero upload and saves nothing', async () => {
+    const r = await saveSettingsAction(undefined, form({ phone: '0344777818', heroFile: new File(['<svg/>'], 'a.jpg', { type: 'image/jpeg' }) }));
+    expect(r).toHaveProperty('error');
+    expect(getSettings('vi').phone).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('rejects javascript: URLs and saves nothing', async () => {
     const r = await saveSettingsAction(undefined, form({ facebook: 'javascript:alert(1)', phone: '0344777818' }));
     expect(r).toHaveProperty('error');

@@ -23,17 +23,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <main>
       <section className="bg-butter/60">
-        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <p className="text-sm font-semibold uppercase tracking-widest text-caramel-dark">{SHOP_NAME}</p>
-          <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight md:text-5xl">{s.tagline || SHOP_NAME}</h1>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={menuHref} className="rounded-full bg-cocoa px-6 py-3 text-sm font-semibold text-cream hover:bg-caramel-dark">
-              {t('home.viewMenu')}
-            </Link>
+        <div className={`mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 md:py-24 ${s.heroImage ? 'md:grid-cols-2' : ''}`}>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-caramel-dark">{SHOP_NAME}</p>
+            <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight md:text-5xl">{s.tagline || SHOP_NAME}</h1>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={menuHref} className="rounded-full bg-cocoa px-6 py-3 text-sm font-semibold text-cream hover:bg-caramel-dark">
+                {t('home.viewMenu')}
+              </Link>
+            </div>
+            <div className="mt-6">
+              <ContactButtons locale={locale} settings={s} />
+            </div>
           </div>
-          <div className="mt-6">
-            <ContactButtons locale={locale} settings={s} />
-          </div>
+          {s.heroImage && <SmartImage src={imageUrl(s.heroImage)} alt={SHOP_NAME} className="aspect-[4/3] w-full rounded-3xl shadow-lg" />}
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { resetDbForTests } from '@/db/client';
 import { saveCategory } from '@/lib/content/categories';
 import { saveMenuItem, deleteMenuItem } from '@/lib/content/menu';
 import { addGalleryImage, deleteGalleryImage } from '@/lib/content/gallery';
+import { getSettingsForEdit, saveSettings } from '@/lib/content/settings';
 import { saveImage } from '@/lib/uploads/process';
 import { resolveUploadPath } from '@/lib/uploads/path';
 import { releaseImage } from '@/lib/uploads/release';
@@ -33,6 +34,20 @@ describe('releaseImage', () => {
 
     await releaseImage(deleteMenuItem(itemId));
     expect(exists(rel)).toBe(false); // last reference gone
+  });
+
+  it('does not delete a file that is the shop hero image', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 8, height: 8, channels: 3, background: '#123' } }).png().toBuffer());
+    const rel = await saveImage(png);
+    const s = getSettingsForEdit();
+    s.plain.heroImage = rel;
+    saveSettings(s);
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(true);
+    s.plain.heroImage = '';
+    saveSettings(s);
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(false);
   });
 
   it('removes a file nothing references and ignores null', async () => {

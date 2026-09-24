@@ -4,7 +4,7 @@ import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
   saveMenuItem, listMenuItems, getMenuSections, listMenuItemsAdmin, getMenuItemForEdit,
-  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, type MenuItemInput,
+  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, listMenuNeedingEnglish, saveMenuItemEnglish, type MenuItemInput,
 } from '@/lib/content/menu';
 
 let catA: number;
@@ -58,6 +58,25 @@ describe('menu items', () => {
     expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['A']);
     expect(listMenuItems('vi', { includeUnavailable: true }).map((i) => i.name)).toEqual(['A', 'B', 'C']);
     expect(listMenuItems('vi', { limit: 1 })).toHaveLength(1);
+  });
+
+  it('lists items still missing an English name and saves English without touching Vietnamese', () => {
+    const a = saveMenuItem(item({ vi: 'A', desc: 'Mô tả A' }));
+    const b = saveMenuItem(item({ vi: 'B', en: 'Bee' }));
+    const c = saveMenuItem(item({ vi: 'C' }));
+    expect(listMenuNeedingEnglish().map((i) => i.id)).toEqual([a, c]);
+    expect(listMenuNeedingEnglish()[0]).toMatchObject({ name: 'A', description: 'Mô tả A' });
+    expect(listMenuNeedingEnglish(1)).toHaveLength(1);
+    expect(b).toBeGreaterThan(0);
+
+    saveMenuItemEnglish(a, { name: ' Ay ', description: 'Desc A' });
+    expect(listMenuNeedingEnglish().map((i) => i.id)).toEqual([c]);
+    expect(listMenuItems('en').find((i) => i.id === a)).toMatchObject({ name: 'Ay', description: 'Desc A' });
+    expect(listMenuItems('vi').find((i) => i.id === a)).toMatchObject({ name: 'A', description: 'Mô tả A' });
+
+    saveMenuItemEnglish(a, { name: '', description: '' }); // clearing removes the English row
+    expect(listMenuNeedingEnglish().map((i) => i.id)).toContain(a);
+    expect(() => saveMenuItemEnglish(9999, { name: 'x', description: '' })).toThrow(ValidationError);
   });
 
   it('bulk-updates category, availability and featured flag for many items at once', () => {

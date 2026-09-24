@@ -1,5 +1,6 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element */
 import { Check, Field } from '@/components/admin/fields';
 import { cardCls } from '@/components/admin/styles';
 import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
@@ -36,6 +37,15 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
       </div>
       <Field label="Địa chỉ" name="address" defaultValue={plain.address} />
       <Check label="Hiện banner theo mùa ở trang chủ" name="seasonalBannerEnabled" defaultChecked={plain.seasonalBannerEnabled === '1'} />
+      <div>
+        <Field label="Ảnh lớn ở trang chủ" name="heroFile" type="file" hint="Ảnh ngang đẹp nhất (ví dụ 1600×1200). JPG, PNG, WebP hoặc GIF, tối đa 10 MB." />
+        {plain.heroImage && (
+          <div className="mt-2 flex items-center gap-3">
+            <img src={`/uploads/${plain.heroImage}`} alt="" className="h-20 w-28 rounded-lg object-cover" />
+            <Check label="Xoá ảnh hiện tại" name="removeHero" />
+          </div>
+        )}
+      </div>
       <h2 className="text-xl font-bold">Nội dung hiển thị</h2>
       <LocaleTabs vi={tf('vi')} en={tf('en')} />
       <FormMessage />

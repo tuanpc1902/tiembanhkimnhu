@@ -43,6 +43,18 @@ describe('settings', () => {
     expect(() => saveSettings(good)).not.toThrow();
   });
 
+  it('stores a hero image path and rejects anything that is not an upload path', () => {
+    const ok = blank();
+    ok.plain.heroImage = '2026/09/0123456789abcdef.webp';
+    saveSettings(ok);
+    expect(getSettings('vi').heroImage).toBe('2026/09/0123456789abcdef.webp');
+    for (const bad of ['../../etc/passwd', 'https://evil.example/x.png', 'javascript:alert(1)']) {
+      const s = blank();
+      s.plain.heroImage = bad;
+      expect(() => saveSettings(s)).toThrow(ValidationError);
+    }
+  });
+
   it('rejects malformed phone and email', () => {
     const p = blank();
     p.plain.phone = 'call me maybe';

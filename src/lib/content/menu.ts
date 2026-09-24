@@ -168,3 +168,33 @@ export function bulkUpdateMenuItems(ids: number[], patch: BulkPatch): number {
     return tx.update(menuItems).set(set).where(inArray(menuItems.id, ids)).run().changes;
   });
 }
+
+export type NeedsEnglish = { id: number; name: string; description: string; image: string | null };
+
+/** Items whose English name is still empty, in menu order, with their Vietnamese text for reference. */
+export function listMenuNeedingEnglish(limit?: number): NeedsEnglish[] {
+  const db = getDb();
+  const items = db.select().from(menuItems).orderBy(asc(menuItems.sortOrder), asc(menuItems.id)).all();
+  const trans = db.select().from(menuItemTranslations).all();
+  const out: NeedsEnglish[] = [];
+  for (const i of items) {
+    const en = trans.find((t) => t.menuItemId === i.id && t.locale === 'en');
+    if (en && en.name.trim() !== '') continue;
+    const vi = trans.find((t) => t.menuItemId === i.id && t.locale === 'vi');
+    out.push({ id: i.id, name: vi?.name ?? '', description: vi?.description ?? '', image: i.image });
+  }
+  return limit ? out.slice(0, limit) : out;
+}
+
+/** Saves only the English text of one item; the Vietnamese text is untouched. Empty text removes the English row. */
+export function saveMenuItemEnglish(id: number, text: { name: string; description: string }): void {
+  const name = text.name.trim();
+  const description = text.description.trim();
+  getDb().transaction((tx) => {
+    if (!tx.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.id, id)).get()) {
+      throw new ValidationError('Món này không còn tồn tại. Hãy tải lại trang.');
+    }
+    tx.delete(menuItemTranslations).where(and(eq(menuItemTranslations.menuItemId, id), eq(menuItemTranslations.locale, 'en'))).run();
+    if (name || description) tx.insert(menuItemTranslations).values({ menuItemId: id, locale: 'en', name, description }).run();
+  });
+}

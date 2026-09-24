@@ -137,6 +137,57 @@ test('bulk actions change several menu items at once', async ({ page }) => {
   await expect(page.getByText('Tạm hết', { exact: true })).toHaveCount(0);
 });
 
+test('a new item can be translated from the quick-translate screen', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/menu/new');
+  await page.getByLabel('Danh mục', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Giá (VND)').fill('12000');
+  await page.getByLabel('Tên món', { exact: true }).fill('Món chưa dịch e2e');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/menu\?saved=1$/);
+
+  await page.goto('/admin/translate');
+  const english = page.getByLabel('Tên tiếng Anh: Món chưa dịch e2e', { exact: true });
+  await english.fill('Untranslated dish e2e');
+  await page.locator('form', { has: english }).getByRole('button', { name: 'Lưu' }).click();
+  await expect(english).toHaveCount(0); // the row disappears once translated
+
+  await page.goto('/en/menu');
+  await expect(page.getByText('Untranslated dish e2e')).toBeVisible();
+});
+
+test('a hero photo can be uploaded for the home page and removed again', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/settings');
+  const buffer = await sharp({ create: { width: 160, height: 120, channels: 3, background: '#8a5522' } }).png().toBuffer();
+  await page.setInputFiles('#heroFile', { name: 'hero.png', mimeType: 'image/png', buffer });
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+
+  await page.goto('/vi');
+  await expect(page.locator('main section').first().locator('img[src^="/uploads/"]')).toBeVisible();
+
+  await page.goto('/admin/settings');
+  await page.getByLabel('Xoá ảnh hiện tại').check();
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+  await page.goto('/vi');
+  await expect(page.locator('main section').first().locator('img[src^="/uploads/"]')).toHaveCount(0);
+});
+
+test('the account page offers password change and sign-out everywhere', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/account');
+  await expect(page.getByRole('heading', { name: 'Tài khoản' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đổi mật khẩu' })).toBeVisible();
+  await page.getByLabel('Mật khẩu hiện tại').fill('sai-mat-khau');
+  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('mat-khau-moi-12345');
+  await page.getByLabel('Nhập lại mật khẩu mới').fill('mat-khau-moi-12345');
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+  await expect(page.getByText('Mật khẩu hiện tại không đúng.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng xuất mọi thiết bị' })).toBeVisible();
+});
+
 test('a validation error keeps everything the admin typed', async ({ page }) => {
   await login(page);
   await page.goto('/admin/news/new');

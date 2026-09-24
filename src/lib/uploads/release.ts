@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { galleryImages, menuItems, posts } from '@/db/schema';
+import { galleryImages, menuItems, posts, shopSettings } from '@/db/schema';
 import { deleteImage } from './process';
 
 /** Uploads are content-addressed: identical photos share one file, so several rows may reference it. */
@@ -9,11 +9,12 @@ export function isImageReferenced(rel: string): boolean {
   return (
     !!db.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.image, rel)).get() ||
     !!db.select({ id: posts.id }).from(posts).where(eq(posts.coverImage, rel)).get() ||
-    !!db.select({ id: galleryImages.id }).from(galleryImages).where(eq(galleryImages.image, rel)).get()
+    !!db.select({ id: galleryImages.id }).from(galleryImages).where(eq(galleryImages.image, rel)).get() ||
+    !!db.select({ key: shopSettings.key }).from(shopSettings).where(and(eq(shopSettings.key, 'heroImage'), eq(shopSettings.value, rel))).get()
   );
 }
 
-/** Deletes the file only when no menu item, post cover or gallery entry still uses it. */
+/** Deletes the file only when no menu item, post cover, gallery entry or hero image still uses it. */
 export async function releaseImage(rel: string | null | undefined): Promise<void> {
   if (!rel || isImageReferenced(rel)) return;
   await deleteImage(rel);
