@@ -3,6 +3,7 @@ import { logoutAction } from '../login/actions';
 import { requireAdmin } from '@/lib/auth/guard';
 
 const NAV = [
+  ['/admin', 'Tổng quan'],
   ['/admin/menu', 'Món & thực đơn'],
   ['/admin/categories', 'Danh mục'],
   ['/admin/gallery', 'Thư viện ảnh'],
@@ -11,7 +12,9 @@ const NAV = [
   ['/admin/pages/wholesale', 'Trang Bánh bao sỉ'],
   ['/admin/pages/about', 'Trang Giới thiệu'],
   ['/admin/settings', 'Thông tin tiệm'],
+  ['/admin/translate', 'Dịch món sang tiếng Anh'],
   ['/admin/translations', 'Bản dịch giao diện'],
+  ['/admin/account', 'Tài khoản'],
 ] as const;
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {

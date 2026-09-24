@@ -41,7 +41,7 @@ export async function saveMenuItemAction(_prev: ActionState, fd: FormData): Prom
     }
     if (existingImage && existingImage !== image) await releaseImage(existingImage);
     revalidateSite();
-    redirect('/admin/menu');
+    redirect('/admin/menu?saved=1');
   });
 }
 
@@ -50,7 +50,7 @@ export async function deleteMenuItemAction(fd: FormData): Promise<void> {
   const id = optionalInt(fd, 'id');
   if (id !== null) await releaseImage(deleteMenuItem(id));
   revalidateSite();
-  redirect('/admin/menu');
+  redirect('/admin/menu?saved=deleted');
 }
 
 export async function reorderMenuAction(ids: number[]): Promise<void> {

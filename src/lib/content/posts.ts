@@ -37,6 +37,7 @@ export function savePost(input: PostInput, now = Date.now()): number {
   const rows = normalizeTranslations(input.text, FIELDS, ['title'], 'Bài viết');
   return getDb().transaction((tx) => {
     const existing = input.id !== undefined ? tx.select().from(posts).where(eq(posts.id, input.id)).get() : undefined;
+    if (input.id !== undefined && !existing) throw new ValidationError('Bài viết này đã bị xoá ở nơi khác. Hãy tải lại trang.');
     const publishedAt =
       input.status === 'published' ? (input.publishedAt ?? existing?.publishedAt ?? now) : (existing?.publishedAt ?? null);
     let id = input.id;

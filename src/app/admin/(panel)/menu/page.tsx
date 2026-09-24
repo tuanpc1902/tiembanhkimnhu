@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import { SavedNotice } from '@/components/admin/SavedNotice';
 import { SortableList } from '@/components/admin/SortableList';
 import { btnCls, btnGhostCls, inputCls } from '@/components/admin/styles';
 import { requireAdmin } from '@/lib/auth/guard';
@@ -9,7 +10,7 @@ import { formatPrice } from '@/lib/site';
 import { BULK_FORM_ID, BulkToolbar } from './BulkToolbar';
 import { reorderMenuAction } from './actions';
 
-export default async function AdminMenuPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
+export default async function AdminMenuPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; saved?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const categoryId = sp.category ? Number(sp.category) : undefined;
@@ -23,6 +24,7 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
         <h1 className="text-3xl font-bold">Món & thực đơn</h1>
         <Link href="/admin/menu/new" className={btnCls}>+ Thêm món</Link>
       </div>
+      <SavedNotice saved={sp.saved} />
       <form className="flex flex-wrap items-end gap-3" method="get">
         <input name="q" defaultValue={sp.q ?? ''} placeholder="Tìm theo tên…" aria-label="Tìm món" className={`${inputCls} max-w-xs`} />
         <select name="category" defaultValue={sp.category ?? ''} aria-label="Lọc danh mục" className={`${inputCls} max-w-xs`}>

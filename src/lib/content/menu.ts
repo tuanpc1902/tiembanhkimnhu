@@ -50,6 +50,9 @@ export function saveMenuItem(input: MenuItemInput): number {
     };
     let id = input.id;
     if (id !== undefined) {
+      if (!tx.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.id, id)).get()) {
+        throw new ValidationError('Món này đã bị xoá ở nơi khác. Hãy tải lại trang.');
+      }
       tx.update(menuItems).set(values).where(eq(menuItems.id, id)).run();
     } else {
       const max = tx.select({ m: sql<number>`coalesce(max(${menuItems.sortOrder}), 0)` }).from(menuItems).get()?.m ?? 0;

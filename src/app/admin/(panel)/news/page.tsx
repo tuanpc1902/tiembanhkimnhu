@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { SavedNotice } from '@/components/admin/SavedNotice';
 import { btnCls } from '@/components/admin/styles';
 import { requireAdmin } from '@/lib/auth/guard';
 import { listPosts } from '@/lib/content/posts';
 import { formatDate } from '@/lib/site';
 
-export default async function AdminNewsPage() {
+export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   await requireAdmin();
+  const { saved } = await searchParams;
   const posts = listPosts('vi', {});
   return (
     <div className="space-y-6">
@@ -13,6 +15,7 @@ export default async function AdminNewsPage() {
         <h1 className="text-3xl font-bold">Tin tức</h1>
         <Link href="/admin/news/new" className={btnCls}>+ Viết bài</Link>
       </div>
+      <SavedNotice saved={saved} />
       {posts.length === 0 ? (
         <p>Chưa có bài viết nào.</p>
       ) : (

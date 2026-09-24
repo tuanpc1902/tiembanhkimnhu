@@ -42,6 +42,9 @@ export function saveCategory(input: CategoryInput): number {
     }
     let id = input.id;
     if (id !== undefined) {
+      if (!tx.select({ id: categories.id }).from(categories).where(eq(categories.id, id)).get()) {
+        throw new ValidationError('Danh mục này đã bị xoá ở nơi khác. Hãy tải lại trang.');
+      }
       tx.update(categories)
         .set({ parentId: input.parentId, isSeasonal: input.isSeasonal, isActive: input.isActive })
         .where(eq(categories.id, id))
@@ -104,10 +107,10 @@ export function findCategoryIdBySlug(slug: string): number | undefined {
 export function deleteCategory(id: number): void {
   const db = getDb();
   if (db.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.categoryId, id)).get()) {
-    throw new ValidationError('Danh mục đang có món. Hãy chuyển hoặc xoá các món trước.');
+    throw new ValidationError('Danh mục đang có món. Hãy chuyển hoặc xoá các món trước.', 'category-has-items');
   }
   if (db.select({ id: categories.id }).from(categories).where(eq(categories.parentId, id)).get()) {
-    throw new ValidationError('Danh mục đang có danh mục con.');
+    throw new ValidationError('Danh mục đang có danh mục con.', 'category-has-children');
   }
   db.delete(categories).where(eq(categories.id, id)).run();
 }

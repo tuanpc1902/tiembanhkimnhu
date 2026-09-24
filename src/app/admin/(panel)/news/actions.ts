@@ -33,7 +33,7 @@ export async function savePostAction(_prev: ActionState, fd: FormData): Promise<
     }
     if (existingCover && existingCover !== coverImage) await releaseImage(existingCover);
     revalidateSite();
-    redirect('/admin/news');
+    redirect('/admin/news?saved=1');
   });
 }
 
@@ -42,5 +42,5 @@ export async function deletePostAction(fd: FormData): Promise<void> {
   const id = optionalInt(fd, 'id');
   if (id !== null) await releaseImage(deletePost(id));
   revalidateSite();
-  redirect('/admin/news');
+  redirect('/admin/news?saved=deleted');
 }

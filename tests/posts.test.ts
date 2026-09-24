@@ -48,6 +48,13 @@ describe('posts', () => {
     expect(listPosts('en', { publishedOnly: true, limit: 1 }, NOW)[0]).toMatchObject({ title: 'Mới', excerpt: 'Tóm tắt' });
   });
 
+  it('refuses to update a post that was deleted in another tab instead of silently recreating it', () => {
+    const id = savePost(post({ title: 'A' }), NOW);
+    deletePost(id);
+    expect(() => savePost({ ...post({ title: 'A2' }), id }, NOW)).toThrow(ValidationError);
+    expect(listPosts('vi', {}, NOW)).toHaveLength(0);
+  });
+
   it('validates title and cover image; deletes returning the cover path', () => {
     expect(() => savePost(post({ title: ' ' }), NOW)).toThrow(ValidationError);
     expect(() => savePost(post({ title: 'X', coverImage: 'http://evil/x.png' }), NOW)).toThrow(ValidationError);

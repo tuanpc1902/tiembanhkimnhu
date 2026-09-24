@@ -44,6 +44,13 @@ describe('menu items', () => {
     expect(() => saveMenuItem(item({ vi: 'Free', price: 0 }))).not.toThrow();
   });
 
+  it('refuses to update an item that was deleted in another tab', () => {
+    const a = saveMenuItem(item({ vi: 'A' }));
+    deleteMenuItem(a);
+    expect(() => saveMenuItem(item({ id: a, vi: 'A2' }))).toThrow(ValidationError);
+    expect(getMenuItemForEdit(a)).toBeUndefined();
+  });
+
   it('filters featured and hides unavailable items by default', () => {
     saveMenuItem(item({ vi: 'A', isFeatured: true }));
     saveMenuItem(item({ vi: 'B', isFeatured: true, isAvailable: false }));

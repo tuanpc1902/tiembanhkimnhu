@@ -8,7 +8,8 @@ async function login(page: Page) {
   await page.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
   await page.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin$/); // lands on the overview
+  await page.goto('/admin/menu');
 }
 
 test('visitor lands on Vietnamese, can switch to English and browse the menu', async ({ page }) => {
@@ -41,7 +42,8 @@ test('an admin edit of the English name appears on the public English menu', asy
   await page.getByRole('tab', { name: 'English' }).click();
   await page.getByLabel('Tên món (English)', { exact: true }).fill('Premium Tiramisu (e2e)');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?saved=1$/);
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
 
   await page.goto('/en/menu');
   await expect(page.getByText('Premium Tiramisu (e2e)')).toBeVisible();
@@ -95,11 +97,36 @@ test('a published news post is public and a draft is not', async ({ page }) => {
     await page.getByLabel('Nội dung', { exact: true }).fill('**Xin chào**');
     await page.getByLabel('Trạng thái').selectOption(status);
     await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-    await expect(page).toHaveURL(/\/admin\/news$/);
+    await expect(page).toHaveURL(/\/admin\/news\?saved=1$/);
   }
   await page.goto('/vi/news');
   await expect(page.getByText('Tin thử nghiệm e2e')).toBeVisible();
   await expect(page.getByText('Bản nháp e2e')).toHaveCount(0);
+});
+
+test('the overview shows counts and to-do lists', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
+  await expect(page.getByText('Món trong thực đơn')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cần thêm ảnh' })).toBeVisible();
+});
+
+test('bulk actions change several menu items at once', async ({ page }) => {
+  await login(page);
+  const boxes = page.locator('input[name="ids"]');
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await page.getByLabel('Thao tác hàng loạt').selectOption('unavailable');
+  await page.getByRole('button', { name: 'Áp dụng cho món đã chọn' }).click();
+  await expect(page.getByText('Đã cập nhật 2 món.')).toBeVisible();
+  await expect(page.getByText('Tạm hết', { exact: true })).toHaveCount(2);
+
+  // put them back so later tests see the original data
+  await page.getByRole('button', { name: 'Chọn / bỏ chọn tất cả' }).click();
+  await page.getByLabel('Thao tác hàng loạt').selectOption('available');
+  await page.getByRole('button', { name: 'Áp dụng cho món đã chọn' }).click();
+  await expect(page.getByText('Tạm hết', { exact: true })).toHaveCount(0);
 });
 
 test('a validation error keeps everything the admin typed', async ({ page }) => {

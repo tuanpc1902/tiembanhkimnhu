@@ -30,7 +30,11 @@ export function SortableList({
 }: {
   items: Item[]; onReorder: (ids: number[]) => Promise<unknown>; disabled?: boolean;
 }) {
-  const [order, setOrder] = useState(items);
+  // Keep only the order in state; row content always comes from props, so updates from the server
+  // (bulk actions, edits in another tab) show up. The parent re-keys the list when the set of ids changes.
+  const [order, setOrder] = useState(() => items.map((i) => i.id));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const rows = order.map((id) => byId.get(id)).filter((i): i is Item => i !== undefined);
   const [, startTransition] = useTransition();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -39,18 +43,18 @@ export function SortableList({
 
   function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
-    const next = arrayMove(order, order.findIndex((i) => i.id === active.id), order.findIndex((i) => i.id === over.id));
+    const next = arrayMove(order, order.indexOf(Number(active.id)), order.indexOf(Number(over.id)));
     setOrder(next);
     startTransition(async () => {
-      await onReorder(next.map((i) => i.id));
+      await onReorder(next);
     });
   }
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={order.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={order} strategy={verticalListSortingStrategy}>
         <ul className="space-y-2">
-          {order.map((i) => (
+          {rows.map((i) => (
             <Row key={i.id} item={i} disabled={disabled} />
           ))}
         </ul>

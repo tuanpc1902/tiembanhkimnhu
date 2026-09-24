@@ -18,7 +18,7 @@ export async function saveCategoryAction(_prev: ActionState, fd: FormData): Prom
       name: translations(fd, ['name'] as const),
     });
     revalidateSite();
-    redirect('/admin/categories');
+    redirect('/admin/categories?saved=1');
   });
 }
 
@@ -29,12 +29,12 @@ export async function deleteCategoryAction(fd: FormData): Promise<void> {
     try {
       deleteCategory(id);
     } catch (e) {
-      if (e instanceof ValidationError) redirect(`/admin/categories?error=${encodeURIComponent(e.message)}`);
+      if (e instanceof ValidationError) redirect(`/admin/categories?error=${e.code ?? 'invalid'}`);
       throw e;
     }
   }
   revalidateSite();
-  redirect('/admin/categories');
+  redirect('/admin/categories?saved=deleted');
 }
 
 export async function reorderCategoriesAction(ids: number[]): Promise<void> {

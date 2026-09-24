@@ -57,6 +57,12 @@ describe('menu actions', () => {
     expect(uploadedFiles()).toHaveLength(1);
   });
 
+  it('redirects back to the list with a "saved" marker so the page can confirm it', async () => {
+    await expect(saveMenuItemAction(undefined, form(base()))).rejects.toThrow('NEXT_REDIRECT:/admin/menu?saved=1');
+    const [item] = listMenuItems('vi');
+    await expect(deleteMenuItemAction(form({ id: String(item.id) }))).rejects.toThrow('NEXT_REDIRECT:/admin/menu?saved=deleted');
+  });
+
   it('returns a Vietnamese error and writes no file when validation fails after upload', async () => {
     const r = await saveMenuItemAction(undefined, form({ ...base(), price: 'abc', image: new File([png], 'a.png') }));
     expect(r).toHaveProperty('error');
@@ -163,7 +169,8 @@ describe('category actions', () => {
 
   it('refuses to delete a category in use with a redirect back carrying the reason', async () => {
     await expect(saveMenuItemAction(undefined, form(base()))).rejects.toThrow('NEXT_REDIRECT');
-    await expect(deleteCategoryAction(form({ id: String(categoryId) }))).rejects.toThrow(/NEXT_REDIRECT:\/admin\/categories\?error=/);
+    // an error code, not free text: the page maps it to a message, so a crafted link cannot show arbitrary text
+    await expect(deleteCategoryAction(form({ id: String(categoryId) }))).rejects.toThrow('NEXT_REDIRECT:/admin/categories?error=category-has-items');
     expect(listCategoryTree('vi')).toHaveLength(1);
   });
 });
