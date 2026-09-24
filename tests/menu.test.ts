@@ -4,7 +4,7 @@ import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
   saveMenuItem, listMenuItems, getMenuSections, listMenuItemsAdmin, getMenuItemForEdit,
-  deleteMenuItem, reorderMenuItems, findMenuItemByName, type MenuItemInput,
+  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, type MenuItemInput,
 } from '@/lib/content/menu';
 
 let catA: number;
@@ -51,6 +51,26 @@ describe('menu items', () => {
     expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['A']);
     expect(listMenuItems('vi', { includeUnavailable: true }).map((i) => i.name)).toEqual(['A', 'B', 'C']);
     expect(listMenuItems('vi', { limit: 1 })).toHaveLength(1);
+  });
+
+  it('bulk-updates category, availability and featured flag for many items at once', () => {
+    const a = saveMenuItem(item({ vi: 'A' }));
+    const b = saveMenuItem(item({ vi: 'B' }));
+    const c = saveMenuItem(item({ vi: 'C' }));
+    expect(bulkUpdateMenuItems([a, b], { categoryId: catB })).toBe(2);
+    expect(listMenuItems('vi', { categoryId: catB }).map((i) => i.name)).toEqual(['A', 'B']);
+    expect(bulkUpdateMenuItems([a, c], { isAvailable: false })).toBe(2);
+    expect(listMenuItems('vi').map((i) => i.name)).toEqual(['B']);
+    expect(bulkUpdateMenuItems([b], { isFeatured: true })).toBe(1);
+    expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['B']);
+  });
+
+  it('bulk update rejects empty selections, empty patches and unknown categories, and ignores unknown ids', () => {
+    const a = saveMenuItem(item({ vi: 'A' }));
+    expect(() => bulkUpdateMenuItems([], { isFeatured: true })).toThrow(ValidationError);
+    expect(() => bulkUpdateMenuItems([a], {})).toThrow(ValidationError);
+    expect(() => bulkUpdateMenuItems([a], { categoryId: 9999 })).toThrow(ValidationError);
+    expect(bulkUpdateMenuItems([a, 424242], { isFeatured: true })).toBe(1);
   });
 
   it('does not list items of hidden categories (or of children of hidden parents) unless asked', () => {

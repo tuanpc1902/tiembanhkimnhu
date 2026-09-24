@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { categories, menuItemTranslations, menuItems } from '@/db/schema';
 import { localize } from '@/lib/i18n/localize';
@@ -146,4 +146,22 @@ export function findMenuItemByName(categoryId: number, viName: string): number |
     .innerJoin(menuItemTranslations, eq(menuItemTranslations.menuItemId, menuItems.id))
     .where(and(eq(menuItems.categoryId, categoryId), eq(menuItemTranslations.locale, 'vi'), eq(menuItemTranslations.name, viName)))
     .get()?.id;
+}
+
+export type BulkPatch = { categoryId?: number; isAvailable?: boolean; isFeatured?: boolean };
+
+/** Applies one change to many items at once. Returns how many items were updated (unknown ids are ignored). */
+export function bulkUpdateMenuItems(ids: number[], patch: BulkPatch): number {
+  if (ids.length === 0) throw new ValidationError('Hãy chọn ít nhất một món.');
+  const set: BulkPatch = {};
+  if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
+  if (patch.isAvailable !== undefined) set.isAvailable = patch.isAvailable;
+  if (patch.isFeatured !== undefined) set.isFeatured = patch.isFeatured;
+  if (Object.keys(set).length === 0) throw new ValidationError('Không có thay đổi nào để áp dụng.');
+  return getDb().transaction((tx) => {
+    if (set.categoryId !== undefined && !tx.select({ id: categories.id }).from(categories).where(eq(categories.id, set.categoryId)).get()) {
+      throw new ValidationError('Danh mục không tồn tại.');
+    }
+    return tx.update(menuItems).set(set).where(inArray(menuItems.id, ids)).run().changes;
+  });
 }

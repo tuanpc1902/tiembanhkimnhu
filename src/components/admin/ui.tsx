@@ -12,15 +12,17 @@ const FormCtx = createContext<{ state: ActionState; pending: boolean }>({ state:
  * form action, even one that returned a validation error, which would wipe what the admin typed.
  */
 export function AdminForm({
-  action, className, children,
+  action, className, id, children,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   className?: string;
+  id?: string;
   children: ReactNode;
 }) {
   const [state, dispatch, pending] = useActionState(action, undefined);
   return (
     <form
+      id={id}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();

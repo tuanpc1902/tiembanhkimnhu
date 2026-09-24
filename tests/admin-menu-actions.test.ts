@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/auth/guard', () => ({ requireAdmin: async () => ({ userId: 1, email: 'a@b.c' }) }));
 
-import { saveMenuItemAction, deleteMenuItemAction, reorderMenuAction } from '@/app/admin/(panel)/menu/actions';
+import { saveMenuItemAction, deleteMenuItemAction, reorderMenuAction, bulkMenuAction } from '@/app/admin/(panel)/menu/actions';
 import { saveCategoryAction, deleteCategoryAction } from '@/app/admin/(panel)/categories/actions';
 
 let categoryId: number;
@@ -110,6 +110,47 @@ describe('menu actions', () => {
   it('reorder rejects malformed id lists', async () => {
     await expect(reorderMenuAction('nope' as unknown as number[])).rejects.toThrow();
     await expect(reorderMenuAction([1, -2])).rejects.toThrow();
+  });
+});
+
+describe('bulk menu action', () => {
+  const two = async () => {
+    await expect(saveMenuItemAction(undefined, form(base()))).rejects.toThrow('NEXT_REDIRECT');
+    await expect(saveMenuItemAction(undefined, form({ ...base(), name_vi: 'Món hai' }))).rejects.toThrow('NEXT_REDIRECT');
+    return listMenuItems('vi', { includeUnavailable: true });
+  };
+  const bulk = (entries: Record<string, string>, ids: number[]) => {
+    const f = form(entries);
+    ids.forEach((id) => f.append('ids', String(id)));
+    return bulkMenuAction(undefined, f);
+  };
+
+  it('moves the selected items to another category', async () => {
+    const [x, y] = await two();
+    const other = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Khác' }, en: { name: '' } } });
+    const r = await bulk({ op: 'move', categoryId: String(other) }, [x.id, y.id]);
+    expect(r).toMatchObject({ ok: true });
+    expect(r?.message).toContain('2');
+    expect(listMenuItems('vi', { categoryId: other })).toHaveLength(2);
+  });
+
+  it('hides, shows and features the selected items', async () => {
+    const [x, y] = await two();
+    await bulk({ op: 'unavailable' }, [x.id]);
+    expect(listMenuItems('vi').map((i) => i.id)).toEqual([y.id]);
+    await bulk({ op: 'available' }, [x.id]);
+    await bulk({ op: 'featured' }, [y.id]);
+    expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.id)).toEqual([y.id]);
+    await bulk({ op: 'unfeatured' }, [y.id]);
+    expect(listMenuItems('vi', { featuredOnly: true })).toEqual([]);
+  });
+
+  it('returns Vietnamese errors for no selection, an unknown operation or a missing category', async () => {
+    const [x] = await two();
+    expect(await bulk({ op: 'featured' }, [])).toHaveProperty('error');
+    expect(await bulk({ op: 'explode' }, [x.id])).toHaveProperty('error');
+    expect(await bulk({ op: 'move', categoryId: '' }, [x.id])).toHaveProperty('error');
+    expect(await bulk({ op: 'move', categoryId: '9999' }, [x.id])).toHaveProperty('error');
   });
 });
 
