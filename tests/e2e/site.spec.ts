@@ -613,6 +613,40 @@ test('the preview of a post is closed to visitors', async ({ request }) => {
   expect(res.headers()['location']).toContain('/admin/login');
 });
 
+test('the admin can change the sign-in email and download a backup; visitors cannot', async ({ page, request, browser }) => {
+  expect((await request.get('/admin/backup', { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+
+  await login(page);
+  const backup = await page.request.get('/admin/backup');
+  expect(backup.status()).toBe(200);
+  expect(backup.headers()['content-disposition']).toContain('attachment');
+  expect((await backup.body()).subarray(0, 15).toString()).toBe('SQLite format 3');
+
+  await page.goto('/admin/account');
+  await page.getByLabel('Email mới').fill('chu-tiem-moi@example.com');
+  await page.getByLabel('Mật khẩu hiện tại').first().fill('sai-mat-khau');
+  await page.getByRole('button', { name: 'Đổi email' }).click();
+  await expect(page.getByText('Mật khẩu hiện tại không đúng.')).toBeVisible();
+
+  await page.getByLabel('Mật khẩu hiện tại').first().fill(E2E_ENV.ADMIN_PASSWORD);
+  await page.getByRole('button', { name: 'Đổi email' }).click();
+  await expect(page.getByText('Đã đổi email đăng nhập thành chu-tiem-moi@example.com.')).toBeVisible();
+
+  // the new address signs in; then restore the original so other tests can still log in
+  const fresh = await (await browser.newContext()).newPage();
+  await fresh.goto('/admin/login');
+  await fresh.getByLabel('Email').fill('Chu-Tiem-Moi@Example.com');
+  await fresh.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await fresh.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(fresh).toHaveURL(/\/admin$/);
+  await fresh.goto('/admin/account');
+  await fresh.getByLabel('Email mới').fill(E2E_ENV.ADMIN_EMAIL);
+  await fresh.getByLabel('Mật khẩu hiện tại').first().fill(E2E_ENV.ADMIN_PASSWORD);
+  await fresh.getByRole('button', { name: 'Đổi email' }).click();
+  await expect(fresh.getByText(`Đã đổi email đăng nhập thành ${E2E_ENV.ADMIN_EMAIL.toLowerCase()}.`)).toBeVisible();
+  await fresh.context().close();
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

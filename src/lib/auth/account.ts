@@ -34,3 +34,27 @@ export async function changePassword(input: { userId: number; current: string; n
   revokeSessions(user.id, input.keepToken);
   limiter.reset(key);
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Changes the address used to sign in. The current password is required (so a stolen session cannot lock the owner out)
+ * and wrong passwords share the password-change rate limit. Sessions stay signed in.
+ */
+export async function changeEmail(input: { userId: number; current: string; email: string }): Promise<void> {
+  const email = input.email.trim().toLowerCase();
+  if (email.length > 200 || !EMAIL_RE.test(email)) throw new ValidationError('Email không hợp lệ.');
+
+  const key = String(input.userId);
+  if (!limiter.attempt(key)) throw new ValidationError('Quá nhiều lần thử. Vui lòng thử lại sau 15 phút.');
+
+  const db = getDb();
+  const user = db.select().from(adminUsers).where(eq(adminUsers.id, input.userId)).get();
+  if (!user) throw new ValidationError('Tài khoản không tồn tại.');
+  if (!(await verifyPassword(input.current, user.passwordHash))) throw new ValidationError('Mật khẩu hiện tại không đúng.');
+
+  const other = db.select({ id: adminUsers.id }).from(adminUsers).where(eq(adminUsers.email, email)).get();
+  if (other && other.id !== user.id) throw new ValidationError('Email này đã được dùng bởi tài khoản khác.');
+  db.update(adminUsers).set({ email }).where(eq(adminUsers.id, user.id)).run();
+  limiter.reset(key);
+}

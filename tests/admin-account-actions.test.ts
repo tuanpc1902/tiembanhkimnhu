@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/auth/guard', () => ({ requireAdmin: async () => ({ userId, email: 'owner@example.com' }) }));
 
-import { changePasswordAction, logoutAllAction } from '@/app/admin/(panel)/account/actions';
+import { changeEmailAction, changePasswordAction, logoutAllAction } from '@/app/admin/(panel)/account/actions';
 
 const form = (entries: Record<string, string>) => {
   const f = new FormData();
@@ -42,6 +42,20 @@ beforeEach(async () => {
 });
 
 describe('account actions', () => {
+  it('changes the sign-in email after checking the password and keeps the session', async () => {
+    const r = await changeEmailAction(undefined, form({ current: 'first-password-1', email: 'New@Example.com' }));
+    expect(r).toMatchObject({ ok: true });
+    expect(r?.message).toContain('new@example.com');
+    expect(findAdminByEmail('new@example.com')?.id).toBe(userId);
+    expect(validateSession(currentToken)).not.toBeNull();
+  });
+
+  it('answers a wrong password or a bad email with an error and changes nothing', async () => {
+    expect(await changeEmailAction(undefined, form({ current: 'nope', email: 'x@example.com' }))).toHaveProperty('error');
+    expect(await changeEmailAction(undefined, form({ current: 'first-password-1', email: 'not-an-email' }))).toHaveProperty('error');
+    expect(findAdminByEmail('owner@example.com')?.id).toBe(userId);
+  });
+
   it('changes the password and keeps only this browser signed in', async () => {
     const other = createSession(userId).token;
     const r = await changePasswordAction(undefined, form({ current: 'first-password-1', next: 'second-password-2', confirm: 'second-password-2' }));

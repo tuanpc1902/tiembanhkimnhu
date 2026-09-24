@@ -5,7 +5,7 @@ import { createRateLimiter } from '@/lib/auth/rate-limit';
 import { createSession, validateSession } from '@/lib/auth/session';
 import { ensureAdmin, findAdminByEmail } from '@/lib/auth/users';
 import { attemptLogin, resetLoginLimiters } from '@/lib/auth/login';
-import { changePassword, resetAccountLimiter } from '@/lib/auth/account';
+import { changeEmail, changePassword, resetAccountLimiter } from '@/lib/auth/account';
 import { revokeSessions } from '@/lib/auth/session';
 
 let userId: number;
@@ -48,6 +48,36 @@ describe('changePassword', () => {
       await expect(changePassword({ userId, current: 'wrong', next: 'second-password-2' })).rejects.toThrow(ValidationError);
     }
     await expect(changePassword({ userId, current: 'first-password-1', next: 'second-password-2' })).rejects.toThrow(/Quá nhiều/);
+  });
+});
+
+describe('changeEmail', () => {
+  it('changes the sign-in email after checking the password, keeping every session', async () => {
+    const t = createSession(userId).token;
+    await changeEmail({ userId, current: 'first-password-1', email: '  New.Owner@Example.com ' });
+    expect(findAdminByEmail('new.owner@example.com')?.id).toBe(userId);
+    expect(findAdminByEmail('owner@example.com')).toBeUndefined();
+    expect(validateSession(t)).not.toBeNull();
+    expect((await attemptLogin({ email: 'NEW.owner@example.com', password: 'first-password-1', ip: '3.3.3.3' })).ok).toBe(true);
+  });
+
+  it('needs the current password and a valid, unused address', async () => {
+    await expect(changeEmail({ userId, current: 'wrong', email: 'x@example.com' })).rejects.toThrow(/Mật khẩu/);
+    for (const bad of ['', 'not-an-email', 'a@b', 'a b@c.vn', 'x'.repeat(250) + '@example.com']) {
+      await expect(changeEmail({ userId, current: 'first-password-1', email: bad }), bad).rejects.toThrow(ValidationError);
+    }
+    expect(findAdminByEmail('owner@example.com')?.id).toBe(userId);
+  });
+
+  it('refuses an address another admin already uses, but accepts the unchanged one', async () => {
+    await ensureAdmin('second@example.com', 'another-password-9');
+    await expect(changeEmail({ userId, current: 'first-password-1', email: 'Second@Example.com' })).rejects.toThrow(/đã được dùng/);
+    await expect(changeEmail({ userId, current: 'first-password-1', email: 'owner@example.com' })).resolves.toBeUndefined();
+  });
+
+  it('rate-limits wrong passwords like the password change does', async () => {
+    for (let i = 0; i < 5; i++) await expect(changeEmail({ userId, current: 'wrong', email: 'x@example.com' })).rejects.toThrow(ValidationError);
+    await expect(changeEmail({ userId, current: 'first-password-1', email: 'x@example.com' })).rejects.toThrow(/Quá nhiều/);
   });
 });
 
