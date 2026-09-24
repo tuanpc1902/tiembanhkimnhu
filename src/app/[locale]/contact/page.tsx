@@ -1,0 +1,49 @@
+import type { Metadata } from 'next';
+import { ContactButtons } from '@/components/ContactButtons';
+import { getSettings } from '@/lib/content/settings';
+import { resolveLocale } from '@/lib/i18n/route';
+import { makeT } from '@/lib/i18n/ui-strings';
+
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: makeT(await resolveLocale(params))('contact.title') };
+}
+
+export default async function ContactPage({ params }: Props) {
+  const locale = await resolveLocale(params);
+  const t = makeT(locale);
+  const s = getSettings(locale);
+  const rows: Array<[string, string]> = [
+    [t('contact.address'), s.address],
+    [t('contact.phone'), s.phone],
+    [t('contact.email'), s.email],
+    [t('contact.hours'), s.openingHours],
+    [t('contact.delivery'), s.deliveryNote],
+  ];
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-12">
+      <h1 className="mb-8 text-4xl font-bold">{t('contact.title')}</h1>
+      <dl className="space-y-5">
+        {rows
+          .filter(([, v]) => v)
+          .map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm font-semibold uppercase tracking-wide text-caramel-dark">{label}</dt>
+              <dd className="mt-1 whitespace-pre-line">{value}</dd>
+            </div>
+          ))}
+      </dl>
+      {s.mapLink && (
+        <p className="mt-6">
+          <a href={s.mapLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-caramel-dark underline">
+            {t('contact.map')}
+          </a>
+        </p>
+      )}
+      <div className="mt-8">
+        <ContactButtons locale={locale} settings={s} />
+      </div>
+    </main>
+  );
+}

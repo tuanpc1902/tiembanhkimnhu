@@ -1,0 +1,130 @@
+import { sqliteTable, text, integer, primaryKey, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+
+export const categories = sqliteTable('categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  parentId: integer('parent_id').references((): AnySQLiteColumn => categories.id, { onDelete: 'restrict' }),
+  slug: text('slug').notNull().unique(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isSeasonal: integer('is_seasonal', { mode: 'boolean' }).notNull().default(false),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+});
+
+export const categoryTranslations = sqliteTable(
+  'category_translations',
+  {
+    categoryId: integer('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    name: text('name').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.categoryId, t.locale] })],
+);
+
+export const menuItems = sqliteTable('menu_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  categoryId: integer('category_id').notNull().references(() => categories.id, { onDelete: 'restrict' }),
+  price: integer('price').notNull().default(0),
+  image: text('image'),
+  isAvailable: integer('is_available', { mode: 'boolean' }).notNull().default(true),
+  isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const menuItemTranslations = sqliteTable(
+  'menu_item_translations',
+  {
+    menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    name: text('name').notNull().default(''),
+    description: text('description').notNull().default(''),
+  },
+  (t) => [primaryKey({ columns: [t.menuItemId, t.locale] })],
+);
+
+export const galleryImages = sqliteTable('gallery_images', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  image: text('image').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+export const galleryImageTranslations = sqliteTable(
+  'gallery_image_translations',
+  {
+    galleryImageId: integer('gallery_image_id').notNull().references(() => galleryImages.id, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    caption: text('caption').notNull().default(''),
+  },
+  (t) => [primaryKey({ columns: [t.galleryImageId, t.locale] })],
+);
+
+export const posts = sqliteTable('posts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  slug: text('slug').notNull().unique(),
+  coverImage: text('cover_image'),
+  publishedAt: integer('published_at'),
+  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+});
+
+export const postTranslations = sqliteTable(
+  'post_translations',
+  {
+    postId: integer('post_id').notNull().references(() => posts.id, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    title: text('title').notNull().default(''),
+    excerpt: text('excerpt').notNull().default(''),
+    body: text('body').notNull().default(''),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.locale] })],
+);
+
+export const pages = sqliteTable('pages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  key: text('key').notNull().unique(),
+});
+
+export const pageTranslations = sqliteTable(
+  'page_translations',
+  {
+    pageId: integer('page_id').notNull().references(() => pages.id, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    title: text('title').notNull().default(''),
+    body: text('body').notNull().default(''),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.locale] })],
+);
+
+export const shopSettings = sqliteTable('shop_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});
+
+export const shopSettingTranslations = sqliteTable(
+  'shop_setting_translations',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    value: text('value').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.locale] })],
+);
+
+export const uiStrings = sqliteTable(
+  'ui_strings',
+  {
+    key: text('key').notNull(),
+    locale: text('locale').notNull(),
+    value: text('value').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.locale] })],
+);
+
+export const adminUsers = sqliteTable('admin_users', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+});
+
+export const sessions = sqliteTable('sessions', {
+  id: text('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at').notNull(),
+});

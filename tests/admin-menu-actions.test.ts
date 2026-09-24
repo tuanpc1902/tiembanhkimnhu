@@ -1,0 +1,128 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import sharp from 'sharp';
+import { resetDbForTests } from '@/db/client';
+import { getConfig } from '@/lib/config';
+import { saveCategory, listCategoryTree } from '@/lib/content/categories';
+import { getMenuItemForEdit, listMenuItems } from '@/lib/content/menu';
+
+vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
+}));
+vi.mock('@/lib/auth/guard', () => ({ requireAdmin: async () => ({ userId: 1, email: 'a@b.c' }) }));
+
+import { saveMenuItemAction, deleteMenuItemAction, reorderMenuAction } from '@/app/admin/(panel)/menu/actions';
+import { saveCategoryAction, deleteCategoryAction } from '@/app/admin/(panel)/categories/actions';
+
+let categoryId: number;
+let png: Uint8Array<ArrayBuffer>;
+
+const uploadedFiles = (): string[] => {
+  const dir = getConfig().uploadsDir;
+  return fs.existsSync(dir) ? (fs.readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.webp')) : [];
+};
+
+function form(entries: Record<string, string | File>): FormData {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(entries)) f.set(k, v);
+  return f;
+}
+
+beforeEach(async () => {
+  resetDbForTests();
+  fs.rmSync(getConfig().uploadsDir, { recursive: true, force: true });
+  categoryId = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Bánh' }, en: { name: '' } } });
+  png = new Uint8Array(await sharp({ create: { width: 20, height: 20, channels: 3, background: '#c68b4b' } }).png().toBuffer());
+});
+
+const base = () => ({
+  categoryId: String(categoryId),
+  price: '135.000',
+  isAvailable: 'on',
+  name_vi: 'Tiramisu',
+  name_en: '',
+  description_vi: 'Ngon',
+  description_en: '',
+});
+
+describe('menu actions', () => {
+  it('creates an item with a photo and redirects to the list', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png', { type: 'image/png' }) }))).rejects.toThrow('NEXT_REDIRECT:/admin/menu');
+    const [item] = listMenuItems('vi');
+    expect(item).toMatchObject({ name: 'Tiramisu', price: 135000, isAvailable: true });
+    expect(item.image).toMatch(/\.webp$/);
+    expect(uploadedFiles()).toHaveLength(1);
+  });
+
+  it('returns a Vietnamese error and writes no file when validation fails after upload', async () => {
+    const r = await saveMenuItemAction(undefined, form({ ...base(), price: 'abc', image: new File([png], 'a.png') }));
+    expect(r).toHaveProperty('error');
+    expect(listMenuItems('vi', { includeUnavailable: true })).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('rejects a non-image upload and a missing category', async () => {
+    const svg = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'a.jpg', { type: 'image/jpeg' });
+    expect(await saveMenuItemAction(undefined, form({ ...base(), image: svg }))).toHaveProperty('error');
+    expect(await saveMenuItemAction(undefined, form({ ...base(), categoryId: '' }))).toHaveProperty('error');
+    expect(listMenuItems('vi', { includeUnavailable: true })).toHaveLength(0);
+  });
+
+  it('replaces the photo on edit and deletes the old file; removeImage clears it', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    const png2 = new Uint8Array(await sharp({ create: { width: 30, height: 30, channels: 3, background: '#4a2f22' } }).png().toBuffer());
+    await expect(saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), image: new File([png2], 'b.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(uploadedFiles()).toHaveLength(1);
+    expect(getMenuItemForEdit(item.id)!.image).not.toBe(item.image);
+    await expect(saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), removeImage: 'on' }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(getMenuItemForEdit(item.id)!.image).toBeNull();
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('keeps the existing photo when no new file is chosen', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    await expect(saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), name_vi: 'Tiramisu 2' }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(getMenuItemForEdit(item.id)!.image).toBe(item.image);
+  });
+
+  it('does not delete the saved photo when re-selecting the same photo fails validation', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    const r = await saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), price: 'abc', image: new File([png], 'a.png') }));
+    expect(r).toHaveProperty('error');
+    expect(getMenuItemForEdit(item.id)!.image).toBe(item.image);
+    expect(uploadedFiles()).toHaveLength(1);
+  });
+
+  it('deletes an item and its photo', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    await expect(deleteMenuItemAction(form({ id: String(item.id) }))).rejects.toThrow('NEXT_REDIRECT:/admin/menu');
+    expect(getMenuItemForEdit(item.id)).toBeUndefined();
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('reorder rejects malformed id lists', async () => {
+    await expect(reorderMenuAction('nope' as unknown as number[])).rejects.toThrow();
+    await expect(reorderMenuAction([1, -2])).rejects.toThrow();
+  });
+});
+
+describe('category actions', () => {
+  it('creates a category and redirects; missing Vietnamese name returns an error', async () => {
+    await expect(saveCategoryAction(undefined, form({ name_vi: 'Bento', name_en: '', parentId: String(categoryId), isActive: 'on' }))).rejects.toThrow('NEXT_REDIRECT:/admin/categories');
+    expect(listCategoryTree('vi')[0].children.map((c) => c.name)).toEqual(['Bento']);
+    expect(await saveCategoryAction(undefined, form({ name_vi: ' ', name_en: 'X', parentId: '' }))).toHaveProperty('error');
+  });
+
+  it('refuses to delete a category in use with a redirect back carrying the reason', async () => {
+    await expect(saveMenuItemAction(undefined, form(base()))).rejects.toThrow('NEXT_REDIRECT');
+    await expect(deleteCategoryAction(form({ id: String(categoryId) }))).rejects.toThrow(/NEXT_REDIRECT:\/admin\/categories\?error=/);
+    expect(listCategoryTree('vi')).toHaveLength(1);
+  });
+});

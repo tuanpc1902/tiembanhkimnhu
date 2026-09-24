@@ -1,0 +1,45 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import sharp from 'sharp';
+import { resetDbForTests } from '@/db/client';
+import { saveCategory } from '@/lib/content/categories';
+import { saveMenuItem, deleteMenuItem } from '@/lib/content/menu';
+import { addGalleryImage, deleteGalleryImage } from '@/lib/content/gallery';
+import { saveImage } from '@/lib/uploads/process';
+import { resolveUploadPath } from '@/lib/uploads/path';
+import { releaseImage } from '@/lib/uploads/release';
+
+const exists = (rel: string) => fs.existsSync(resolveUploadPath(rel)!);
+
+beforeEach(() => {
+  resetDbForTests();
+});
+
+describe('releaseImage', () => {
+  it('keeps a file that another row still uses, and removes it with the last reference', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 10, height: 10, channels: 3, background: '#abc' } }).png().toBuffer());
+    const rel = await saveImage(png);
+    expect(await saveImage(png)).toBe(rel); // identical uploads share one file
+
+    const categoryId = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'A' }, en: { name: '' } } });
+    const itemId = saveMenuItem({
+      categoryId, price: 1, image: rel, isAvailable: true, isFeatured: false,
+      text: { vi: { name: 'X', description: '' }, en: { name: '', description: '' } },
+    });
+    const galleryId = addGalleryImage(rel);
+
+    await releaseImage(deleteGalleryImage(galleryId));
+    expect(exists(rel)).toBe(true); // still used by the menu item
+
+    await releaseImage(deleteMenuItem(itemId));
+    expect(exists(rel)).toBe(false); // last reference gone
+  });
+
+  it('removes a file nothing references and ignores null', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 9, height: 9, channels: 3, background: '#def' } }).png().toBuffer());
+    const rel = await saveImage(png);
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(false);
+    await expect(releaseImage(null)).resolves.toBeUndefined();
+  });
+});

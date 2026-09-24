@@ -1,0 +1,140 @@
+import { test, expect, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import { E2E_ENV } from './env';
+
+async function login(page: Page) {
+  await page.goto('/admin/menu');
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
+  await page.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/admin\/menu$/);
+}
+
+test('visitor lands on Vietnamese, can switch to English and browse the menu', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/vi$/);
+  await expect(page.getByRole('link', { name: 'Thực đơn' }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(page.getByRole('link', { name: 'Menu', exact: true }).first()).toBeVisible();
+
+  await page.goto('/vi/menu');
+  await expect(page.getByText('Tiramisu Premium')).toBeVisible();
+  await expect(page.getByText(/135[.,]000/)).toBeVisible();
+});
+
+test('old WordPress URLs redirect permanently', async ({ request }) => {
+  const res = await request.get('/gioi-thieu', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers()['location']).toContain('/vi/about');
+});
+
+test('the admin area is closed to visitors', async ({ page }) => {
+  await page.goto('/admin/translations');
+  await expect(page).toHaveURL(/\/admin\/login$/);
+});
+
+test('an admin edit of the English name appears on the public English menu', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Tiramisu Premium' }).click();
+  await page.getByRole('tab', { name: 'English' }).click();
+  await page.getByLabel('Tên món (English)', { exact: true }).fill('Premium Tiramisu (e2e)');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/menu$/);
+
+  await page.goto('/en/menu');
+  await expect(page.getByText('Premium Tiramisu (e2e)')).toBeVisible();
+  await page.goto('/vi/menu');
+  await expect(page.getByText('Tiramisu Premium')).toBeVisible();
+});
+
+test('an admin edit of a UI string shows on the site and can be reverted', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/translations');
+  const field = page.getByLabel('nav.gallery tiếng Việt', { exact: true });
+  await field.fill('Ảnh của tiệm');
+  await page.getByRole('button', { name: 'Lưu bản dịch' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã lưu bản dịch.');
+  await page.goto('/vi');
+  await expect(page.getByRole('link', { name: 'Ảnh của tiệm' }).first()).toBeVisible();
+
+  await page.goto('/admin/translations');
+  await page.getByLabel('nav.gallery tiếng Việt', { exact: true }).fill('');
+  await page.getByRole('button', { name: 'Lưu bản dịch' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã lưu bản dịch.');
+  await page.goto('/vi');
+  await expect(page.getByRole('link', { name: 'Hình ảnh' }).first()).toBeVisible();
+});
+
+test('a gallery upload is processed, served, and traversal is refused', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/gallery');
+  const buffer = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#c68b4b' } }).png().toBuffer();
+  await page.setInputFiles('#files', { name: 'cake.png', mimeType: 'image/png', buffer });
+  await page.getByRole('button', { name: 'Tải lên' }).click();
+  await expect(page.getByText('Đã thêm 1 ảnh.')).toBeVisible(); // not role=status: dnd-kit adds its own live region
+
+  await page.goto('/vi/gallery');
+  const img = page.locator('img[src^="/uploads/"]').first();
+  await expect(img).toBeVisible();
+  const res = await page.request.get((await img.getAttribute('src'))!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toBe('image/webp');
+
+  const attack = await page.request.get('/uploads/..%2F..%2Fdata%2Fe2e.db');
+  expect(attack.status()).toBeGreaterThanOrEqual(400);
+  expect(attack.status()).toBeLessThan(500);
+});
+
+test('a published news post is public and a draft is not', async ({ page }) => {
+  await login(page);
+  for (const [title, status] of [['Tin thử nghiệm e2e', 'published'], ['Bản nháp e2e', 'draft']] as const) {
+    await page.goto('/admin/news/new');
+    await page.getByLabel('Tiêu đề', { exact: true }).fill(title);
+    await page.getByLabel('Nội dung', { exact: true }).fill('**Xin chào**');
+    await page.getByLabel('Trạng thái').selectOption(status);
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/news$/);
+  }
+  await page.goto('/vi/news');
+  await expect(page.getByText('Tin thử nghiệm e2e')).toBeVisible();
+  await expect(page.getByText('Bản nháp e2e')).toHaveCount(0);
+});
+
+test('a validation error keeps everything the admin typed', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/news/new');
+  await page.getByLabel('Nội dung', { exact: true }).fill('Đoạn văn dài mà tôi không muốn mất');
+  await page.getByLabel('Tóm tắt', { exact: true }).fill('Tóm tắt của tôi');
+  // Vietnamese title deliberately left empty
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('vui lòng nhập')).toBeVisible(); // not role=alert: Next's route announcer shares it
+  await expect(page.getByLabel('Nội dung', { exact: true })).toHaveValue('Đoạn văn dài mà tôi không muốn mất');
+  await expect(page.getByLabel('Tóm tắt', { exact: true })).toHaveValue('Tóm tắt của tôi');
+});
+
+test.describe('phone width', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the mobile menu closes after choosing a link', async ({ page }) => {
+    await page.goto('/vi');
+    await page.getByLabel('Mở menu').click();
+    await expect(page.locator('details[open]')).toHaveCount(1);
+    await page.locator('details nav').getByRole('link', { name: 'Thực đơn' }).click();
+    await expect(page).toHaveURL(/\/vi\/menu$/);
+    await expect(page.locator('details[open]')).toHaveCount(0);
+  });
+});
+
+test.describe('phone width (layout)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('home has a collapsed menu and no horizontal scrolling', async ({ page }) => {
+    await page.goto('/vi');
+    await expect(page.getByLabel('Mở menu')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.goto('/vi/menu');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

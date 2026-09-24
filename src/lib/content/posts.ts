@@ -1,0 +1,99 @@
+import { desc, eq } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { posts, postTranslations } from '@/db/schema';
+import { localize } from '@/lib/i18n/localize';
+import type { Locale } from '@/lib/i18n/locales';
+import { uniqueSlug } from '@/lib/slug';
+import { isUploadPath } from '@/lib/uploads/path';
+import { normalizeTranslations, toTranslationInput, ValidationError, type TranslationInput } from './translations';
+
+const FIELDS = ['title', 'excerpt', 'body'] as const;
+
+export type PostInput = {
+  id?: number;
+  slug?: string;
+  coverImage: string | null;
+  status: 'draft' | 'published';
+  publishedAt?: number | null;
+  text: TranslationInput<'title' | 'excerpt' | 'body'>;
+};
+
+export type LocalizedPost = {
+  id: number;
+  slug: string;
+  coverImage: string | null;
+  status: 'draft' | 'published';
+  publishedAt: number | null;
+  title: string;
+  excerpt: string;
+  body: string;
+};
+
+const visible = (p: { status: string; publishedAt: number | null }, now: number) =>
+  p.status === 'published' && p.publishedAt !== null && p.publishedAt <= now;
+
+export function savePost(input: PostInput, now = Date.now()): number {
+  if (input.coverImage !== null && !isUploadPath(input.coverImage)) throw new ValidationError('Ảnh bìa không hợp lệ.');
+  const rows = normalizeTranslations(input.text, FIELDS, ['title'], 'Bài viết');
+  return getDb().transaction((tx) => {
+    const existing = input.id !== undefined ? tx.select().from(posts).where(eq(posts.id, input.id)).get() : undefined;
+    const publishedAt =
+      input.status === 'published' ? (input.publishedAt ?? existing?.publishedAt ?? now) : (existing?.publishedAt ?? null);
+    let id = input.id;
+    if (existing && id !== undefined) {
+      tx.update(posts).set({ coverImage: input.coverImage, status: input.status, publishedAt }).where(eq(posts.id, id)).run();
+    } else {
+      const slug = uniqueSlug(
+        input.slug || rows[0].title,
+        (s) => !!tx.select({ id: posts.id }).from(posts).where(eq(posts.slug, s)).get(),
+      );
+      id = tx.insert(posts).values({ slug, coverImage: input.coverImage, status: input.status, publishedAt }).returning({ id: posts.id }).get().id;
+    }
+    tx.delete(postTranslations).where(eq(postTranslations.postId, id)).run();
+    tx.insert(postTranslations)
+      .values(rows.map((r) => ({ postId: id as number, locale: r.locale, title: r.title, excerpt: r.excerpt, body: r.body })))
+      .run();
+    return id;
+  });
+}
+
+function toLocalized(p: typeof posts.$inferSelect, trans: Array<typeof postTranslations.$inferSelect>, locale: Locale): LocalizedPost {
+  return {
+    id: p.id,
+    slug: p.slug,
+    coverImage: p.coverImage,
+    status: p.status,
+    publishedAt: p.publishedAt,
+    ...localize(trans.filter((t) => t.postId === p.id), locale, FIELDS),
+  };
+}
+
+export function listPosts(locale: Locale, opts: { publishedOnly?: boolean; limit?: number } = {}, now = Date.now()): LocalizedPost[] {
+  const db = getDb();
+  const trans = db.select().from(postTranslations).all();
+  let list = db.select().from(posts).orderBy(desc(posts.publishedAt), desc(posts.id)).all();
+  if (opts.publishedOnly) list = list.filter((p) => visible(p, now));
+  if (opts.limit) list = list.slice(0, opts.limit);
+  return list.map((p) => toLocalized(p, trans, locale));
+}
+
+export function getPostBySlug(locale: Locale, slug: string, now = Date.now()): LocalizedPost | undefined {
+  const db = getDb();
+  const p = db.select().from(posts).where(eq(posts.slug, slug)).get();
+  if (!p || !visible(p, now)) return undefined;
+  return toLocalized(p, db.select().from(postTranslations).where(eq(postTranslations.postId, p.id)).all(), locale);
+}
+
+export function getPostForEdit(id: number) {
+  const db = getDb();
+  const p = db.select().from(posts).where(eq(posts.id, id)).get();
+  if (!p) return undefined;
+  return { ...p, text: toTranslationInput(db.select().from(postTranslations).where(eq(postTranslations.postId, id)).all(), FIELDS) };
+}
+
+export function deletePost(id: number): string | null {
+  const db = getDb();
+  const row = db.select({ cover: posts.coverImage }).from(posts).where(eq(posts.id, id)).get();
+  db.delete(posts).where(eq(posts.id, id)).run();
+  return row?.cover ?? null;
+}
