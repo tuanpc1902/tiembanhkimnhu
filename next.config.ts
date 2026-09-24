@@ -1,3 +1,4 @@
+import os from 'node:os';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
@@ -5,6 +6,21 @@ const nextConfig: NextConfig = {
   // Lets the end-to-end server build into its own folder so it can run next to a preview `next dev`.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
+  // Dev server only (ignored in production): by default `next dev` answers 403 to its CSS/JS when the page is opened
+  // from any host other than localhost, e.g. through a tunnel or by computer name, which shows up as an unstyled page.
+  allowedDevOrigins: [
+    os.hostname().toLowerCase(),
+    '*.local',
+    '192.168.*.*',
+    '10.*.*.*',
+    '172.*.*.*',
+    '**.devtunnels.ms',
+    '**.app.github.dev',
+    '**.ngrok-free.app',
+    '**.ngrok.app',
+    '**.trycloudflare.com',
+    '**.loca.lt',
+  ],
   serverExternalPackages: ['better-sqlite3', 'sharp'],
   experimental: { serverActions: { bodySizeLimit: '40mb' } },
   async headers() {

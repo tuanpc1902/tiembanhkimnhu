@@ -40,6 +40,15 @@ test('the admin area cannot be framed by other sites', async ({ request }) => {
   // Cache-Control is not asserted here: `next dev` overrides it; the configured value is covered by next-config.test.ts.
 });
 
+test('the dev server serves its CSS to previews opened through a tunnel, but not to arbitrary origins', async ({ request }) => {
+  const html = await (await request.get('/admin/login')).text();
+  const css = /href="([^"]+\.css)"/.exec(html)?.[1];
+  expect(css, 'the page links a stylesheet').toBeTruthy();
+  const asFrom = (origin: string) => request.get(css!, { headers: { Origin: origin, 'Sec-Fetch-Site': 'cross-site', Referer: `${origin}/admin` } });
+  expect((await asFrom('https://abc-3000.euw.devtunnels.ms')).status()).toBe(200);
+  expect((await asFrom('https://random.example.dev')).status()).toBe(403);
+});
+
 test('the admin area is closed to visitors', async ({ page }) => {
   await page.goto('/admin/translations');
   await expect(page).toHaveURL(/\/admin\/login$/);

@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import nextConfig from '../next.config';
 
+describe('dev server origins', () => {
+  it('allows previewing through common tunnels and private-network addresses (dev only)', () => {
+    const allowed = nextConfig.allowedDevOrigins ?? [];
+    for (const host of ['**.devtunnels.ms', '**.ngrok-free.app', '**.trycloudflare.com', '*.local', '192.168.*.*', '10.*.*.*']) {
+      expect(allowed, host).toContain(host);
+    }
+  });
+});
+
 describe('security headers', () => {
   it('sets nosniff and a referrer policy everywhere', async () => {
     const rules = await nextConfig.headers!();
