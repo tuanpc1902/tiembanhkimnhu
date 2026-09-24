@@ -27,6 +27,22 @@ describe('legacyRedirect', () => {
     ['/product-category/tiramisu', '/vi/menu'],
     ['/san-pham/tiramisu-premium', '/vi/menu'],
     ['/blog/bai-viet', '/vi/news'],
+    // Found by scripts/check-legacy-urls.ts against the live sitemaps (2026-09-24):
+    ['/product-tag/tiramisu/', '/vi/menu'],
+    ['/tag/teabreak/', '/vi/news'],
+    ['/category/blog/', '/vi/news'],
+    ['/author/trinhquangvinh1563gmail-com/', '/vi/news'],
+    ['/2013/08/', '/vi/news'],
+    ['/2013/', '/vi/news'],
+    ['/blocks/chan-trang/', '/vi'],
+    ['/trang-chu/', '/vi'],
+    ['/gio-hang/', '/vi/menu'],
+    ['/chinh-sach-bao-mat/', '/vi/about'],
+    ['/banh-bao-si-tay-ninh/', '/vi/wholesale'],
+    ['/mau-banh-kem-danh-cho-nu/', '/vi/menu#banh-kem'],
+    // a blog post whose slug starts like a page ("banh-kem-...") must go to the news list, not the menu
+    ['/banh-kem-decor-noel-sieu-xinh/', '/vi/news'],
+    ['/mau-banh-kem-bap-sieu-ngon-va-dep-mat-tai-tay-ninh/', '/vi/news'],
   ])('%s -> %s', (from, to) => {
     expect(legacyRedirect(from)).toBe(to);
   });

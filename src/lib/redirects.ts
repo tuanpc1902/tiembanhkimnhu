@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/locales';
+import { LEGACY_PAGES, LEGACY_POST_SLUGS } from './legacy-urls';
 
 export function pickLocale(acceptLanguage: string | null | undefined): Locale {
   for (const part of (acceptLanguage ?? '').split(',')) {
@@ -18,10 +19,21 @@ export const LEGACY_RULES: Array<{ test: RegExp; to: string }> = [
   { test: /^\/lien-he(\/|$)/, to: '/vi/contact' },
   { test: /^\/(cua-hang-banh|cua-hang|shop|san-pham|product|product-category|danh-muc-san-pham)(\/|$)/, to: '/vi/menu' },
   { test: /^\/(tin-tuc|blog)(\/|$)/, to: '/vi/news' },
+  // Archives and system URLs found in the old sitemaps
+  { test: /^\/product-tag(\/|$)/, to: '/vi/menu' },
+  { test: /^\/(tag|category|author)(\/|$)/, to: '/vi/news' },
+  { test: /^\/\d{4}(\/\d{2})?(\/|$)/, to: '/vi/news' },
+  { test: /^\/blocks(\/|$)/, to: '/vi' },
 ];
 
 export function legacyRedirect(pathname: string): string | null {
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  // Exact tables first: old page/post slugs share prefixes, so regexes alone cannot tell them apart.
+  const slug = p.slice(1);
+  if (slug && !slug.includes('/')) {
+    if (Object.hasOwn(LEGACY_PAGES, slug)) return LEGACY_PAGES[slug];
+    if (LEGACY_POST_SLUGS.has(slug)) return '/vi/news';
+  }
   for (const rule of LEGACY_RULES) if (rule.test.test(p)) return rule.to;
   return null;
 }
