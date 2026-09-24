@@ -174,3 +174,70 @@ describe('category actions', () => {
     expect(listCategoryTree('vi')).toHaveLength(1);
   });
 });
+
+describe('menu extra photos', () => {
+  const solid = async (color: string, size: number) =>
+    new Uint8Array(await sharp({ create: { width: size, height: size, channels: 3, background: color } }).png().toBuffer());
+  const withExtras = (entries: Record<string, string | File>, files: File[], remove: string[] = []): FormData => {
+    const f = form(entries);
+    for (const file of files) f.append('extraFiles', file);
+    for (const r of remove) f.append('removeExtra', r);
+    return f;
+  };
+
+  it('saves several extra photos and keeps them when the item is edited without new files', async () => {
+    const [a, b] = [await solid('#111111', 21), await solid('#222222', 22)];
+    await expect(saveMenuItemAction(undefined, withExtras(base(), [new File([a], 'a.png'), new File([b], 'b.png')]))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    expect(getMenuItemForEdit(item.id)!.extraImages).toHaveLength(2);
+    await expect(saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), name_vi: 'Đổi tên' }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(getMenuItemForEdit(item.id)!.extraImages).toHaveLength(2);
+    expect(uploadedFiles()).toHaveLength(2);
+  });
+
+  it('appends new photos, removes ticked ones and deletes their files', async () => {
+    const [a, b, c] = [await solid('#111111', 21), await solid('#222222', 22), await solid('#333333', 23)];
+    await expect(saveMenuItemAction(undefined, withExtras(base(), [new File([a], 'a.png'), new File([b], 'b.png')]))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    const [first, second] = getMenuItemForEdit(item.id)!.extraImages;
+    await expect(saveMenuItemAction(undefined, withExtras({ ...base(), id: String(item.id) }, [new File([c], 'c.png')], [first]))).rejects.toThrow('NEXT_REDIRECT');
+    const after = getMenuItemForEdit(item.id)!.extraImages;
+    expect(after).toHaveLength(2);
+    expect(after[0]).toBe(second);
+    expect(after).not.toContain(first);
+    expect(uploadedFiles()).toHaveLength(2);
+  });
+
+  it('ignores a removeExtra value that is not one of this item\'s photos', async () => {
+    const a = await solid('#111111', 21);
+    await expect(saveMenuItemAction(undefined, withExtras(base(), [new File([a], 'a.png')]))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    await expect(saveMenuItemAction(undefined, withExtras({ ...base(), id: String(item.id) }, [], ['../../etc/passwd', '2026/01/ffffffffffffffff.webp']))).rejects.toThrow('NEXT_REDIRECT');
+    expect(getMenuItemForEdit(item.id)!.extraImages).toHaveLength(1);
+  });
+
+  it('writes no files when validation fails after extra photos were uploaded', async () => {
+    const a = await solid('#111111', 21);
+    const r = await saveMenuItemAction(undefined, withExtras({ ...base(), price: 'abc' }, [new File([a], 'a.png')]));
+    expect(r).toHaveProperty('error');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('refuses more photos than the limit and does not leave files behind', async () => {
+    const files: File[] = [];
+    for (let i = 0; i < 13; i++) files.push(new File([await solid(`#${(i + 1).toString(16).padStart(2, '0')}3355`, 20 + i)], `p${i}.png`));
+    const r = await saveMenuItemAction(undefined, withExtras(base(), files));
+    expect(r).toHaveProperty('error');
+    expect(listMenuItems('vi', { includeUnavailable: true })).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('deleting the item removes its main and extra photo files', async () => {
+    const [m, a] = [await solid('#444444', 24), await solid('#555555', 25)];
+    await expect(saveMenuItemAction(undefined, withExtras({ ...base(), image: new File([m], 'm.png') }, [new File([a], 'a.png')]))).rejects.toThrow('NEXT_REDIRECT');
+    expect(uploadedFiles()).toHaveLength(2);
+    const [item] = listMenuItems('vi');
+    await expect(deleteMenuItemAction(form({ id: String(item.id) }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+});

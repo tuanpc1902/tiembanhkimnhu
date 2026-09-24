@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { categories, menuItemTranslations, menuItems } from '@/db/schema';
+import { categories, menuItemImages, menuItemTranslations, menuItems } from '@/db/schema';
 import { localize } from '@/lib/i18n/localize';
 import type { Locale } from '@/lib/i18n/locales';
-import { MAX_PRICE } from '@/lib/limits';
+import { MAX_EXTRA_IMAGES, MAX_PRICE } from '@/lib/limits';
 import { foldText } from '@/lib/slug';
 import { isUploadPath } from '@/lib/uploads/path';
 import { flattenCategoryTree, listCategoryTree } from './categories';
@@ -18,6 +18,8 @@ export type MenuItemInput = {
   image: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
+  /** Extra photos after the main one. Omit to leave the saved ones unchanged; an array replaces them. */
+  extraImages?: string[];
   text: TranslationInput<'name' | 'description'>;
 };
 
@@ -39,6 +41,10 @@ export function saveMenuItem(input: MenuItemInput): number {
     throw new ValidationError(`Giá phải là số nguyên từ 0 đến ${MAX_PRICE.toLocaleString('vi-VN')} (VND). Nhập 0 để hiển thị "Liên hệ".`);
   }
   if (input.image !== null && !isUploadPath(input.image)) throw new ValidationError('Ảnh không hợp lệ.');
+  if (input.extraImages) {
+    if (input.extraImages.length > MAX_EXTRA_IMAGES) throw new ValidationError(`Tối đa ${MAX_EXTRA_IMAGES} ảnh phụ cho mỗi món.`);
+    if (!input.extraImages.every(isUploadPath)) throw new ValidationError('Ảnh phụ không hợp lệ.');
+  }
   const rows = normalizeTranslations(input.text, FIELDS, ['name'], 'Món');
   return getDb().transaction((tx) => {
     if (!tx.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).get()) {
@@ -65,6 +71,12 @@ export function saveMenuItem(input: MenuItemInput): number {
     tx.insert(menuItemTranslations)
       .values(rows.map((r) => ({ menuItemId: id as number, locale: r.locale, name: r.name, description: r.description })))
       .run();
+    if (input.extraImages) {
+      tx.delete(menuItemImages).where(eq(menuItemImages.menuItemId, id)).run();
+      if (input.extraImages.length) {
+        tx.insert(menuItemImages).values(input.extraImages.map((image, i) => ({ menuItemId: id as number, image, sortOrder: i }))).run();
+      }
+    }
     return id;
   });
 }
@@ -129,7 +141,17 @@ export function getMenuItemForEdit(id: number) {
   const i = db.select().from(menuItems).where(eq(menuItems.id, id)).get();
   if (!i) return undefined;
   const rows = db.select().from(menuItemTranslations).where(eq(menuItemTranslations.menuItemId, id)).all();
-  return { ...i, text: toTranslationInput(rows, FIELDS) };
+  return { ...i, extraImages: extraImagesOf(id), text: toTranslationInput(rows, FIELDS) };
+}
+
+function extraImagesOf(id: number): string[] {
+  return getDb()
+    .select({ image: menuItemImages.image })
+    .from(menuItemImages)
+    .where(eq(menuItemImages.menuItemId, id))
+    .orderBy(asc(menuItemImages.sortOrder), asc(menuItemImages.id))
+    .all()
+    .map((r) => r.image);
 }
 
 export function deleteMenuItem(id: number): string | null {
@@ -216,4 +238,54 @@ export function getCategoryTiles(locale: Locale): CategoryTile[] {
     tiles.push({ id: root.id, slug: root.slug, name: root.name, isSeasonal: root.isSeasonal, count: inTree.length, cover: inTree.find((i) => i.image)?.image ?? null });
   }
   return tiles;
+}
+
+export type MenuItemDetail = LocalizedMenuItem & { images: string[]; category: { id: number; slug: string; name: string } };
+
+/** One item for its own page: all photos (main first, no duplicates) and its category. Hidden categories hide the item. */
+export function getMenuItemDetail(locale: Locale, id: number): MenuItemDetail | undefined {
+  const item = loadLocalized(locale).find((i) => i.id === id);
+  if (!item) return undefined;
+  const category = listCategoryTree(locale)
+    .flatMap((root) => [root, ...root.children])
+    .find((c) => c.id === item.categoryId);
+  if (!category) return undefined;
+  const images = [...new Set([...(item.image ? [item.image] : []), ...extraImagesOf(id)])];
+  return { ...item, images, category: { id: category.id, slug: category.slug, name: category.name } };
+}
+
+/** Other available items from the same category. */
+export function listRelatedMenuItems(locale: Locale, id: number, limit = 4): LocalizedMenuItem[] {
+  const self = loadLocalized(locale).find((i) => i.id === id);
+  if (!self) return [];
+  return listMenuItems(locale, { categoryId: self.categoryId })
+    .filter((i) => i.id !== id)
+    .slice(0, limit);
+}
+
+export type MenuSort = 'default' | 'price-asc' | 'price-desc' | 'name';
+export const MENU_SORTS: readonly MenuSort[] = ['default', 'price-asc', 'price-desc', 'name'];
+
+/** Public search: every word must appear in the name or description (accents and case ignored). Sold-out items stay. */
+export function searchMenuItems(locale: Locale, opts: { q?: string; categoryId?: number; sort?: MenuSort } = {}): LocalizedMenuItem[] {
+  let items = listMenuItems(locale, { includeUnavailable: true });
+  if (opts.categoryId !== undefined) {
+    const root = listCategoryTree(locale).find((c) => c.id === opts.categoryId || c.children.some((k) => k.id === opts.categoryId));
+    const ids = new Set(root && root.id === opts.categoryId ? [root.id, ...root.children.map((c) => c.id)] : [opts.categoryId]);
+    items = items.filter((i) => ids.has(i.categoryId));
+  }
+  const words = foldText(opts.q ?? '').split(/\s+/).filter(Boolean);
+  if (words.length) {
+    items = items.filter((i) => {
+      const hay = foldText(`${i.name} ${i.description}`);
+      return words.every((w) => hay.includes(w));
+    });
+  }
+  // "Contact for price" items (price 0) go last when sorting by price.
+  const byPrice = (dir: 1 | -1) => (a: LocalizedMenuItem, b: LocalizedMenuItem) =>
+    (a.price === 0 ? 1 : 0) - (b.price === 0 ? 1 : 0) || dir * (a.price - b.price);
+  if (opts.sort === 'price-asc') items = [...items].sort(byPrice(1));
+  else if (opts.sort === 'price-desc') items = [...items].sort(byPrice(-1));
+  else if (opts.sort === 'name') items = [...items].sort((a, b) => foldText(a.name).localeCompare(foldText(b.name)));
+  return items;
 }

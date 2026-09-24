@@ -13,6 +13,15 @@ async function login(page: Page) {
   await page.goto('/admin/menu');
 }
 
+async function publishPost(page: Page, title: string) {
+  await page.goto('/admin/news/new');
+  await page.getByLabel('Tiêu đề', { exact: true }).fill(title);
+  await page.getByLabel('Nội dung', { exact: true }).fill('Nội dung');
+  await page.getByLabel('Trạng thái').selectOption('published');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/news\?saved=1$/);
+}
+
 test('visitor lands on Vietnamese, can switch to English and browse the menu', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/vi$/);
@@ -376,9 +385,11 @@ test('a policy page written in the admin appears at /p/<key>, in the footer, and
 });
 
 test('a post can be shared, and old blog addresses keep working', async ({ page, request }) => {
+  await login(page);
+  await publishPost(page, 'Bài chia sẻ e2e');
   await page.goto('/vi/news?page=abc');
-  await page.getByRole('link', { name: /Tin thử nghiệm e2e/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Tin thử nghiệm e2e', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /Bài chia sẻ e2e/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Bài chia sẻ e2e', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Facebook', exact: true }).last()).toHaveAttribute('href', /facebook\.com\/sharer\/sharer\.php\?u=/);
   await expect(page.getByRole('button', { name: 'Sao chép liên kết' })).toBeVisible();
 
@@ -392,6 +403,97 @@ test('a post can be shared, and old blog addresses keep working', async ({ page,
   expect(notImported.headers()['location']).toContain('/vi/news');
 });
 
+test('menu search, category filter and sorting narrow the menu', async ({ page }) => {
+  await page.goto('/vi/menu?q=tiramisu');
+  await expect(page.getByText('Tiramisu Premium')).toBeVisible();
+  await expect(page.getByText('Brownie Cheese')).toHaveCount(0);
+  await expect(page.getByText('1 món phù hợp')).toBeVisible();
+
+  await page.goto('/vi/menu?q=khong-co-mon-nay');
+  await expect(page.getByText('Không có món nào phù hợp.')).toBeVisible();
+
+  await page.goto('/vi/menu?sort=price-desc');
+  const firstName = await page.locator('article h3').first().innerText();
+  expect(firstName).toBe('Tiramisu Premium'); // the most expensive demo item
+
+  await page.goto('/vi/menu?cat=abc&sort=hack&q=' + 'x'.repeat(500)); // malformed parameters are ignored, not fatal
+  await expect(page.getByRole('heading', { name: 'Thực đơn', level: 1 })).toBeVisible();
+});
+
+test('the site search finds menu items and news posts', async ({ page }) => {
+  await page.goto('/vi');
+  await page.getByRole('link', { name: 'Tìm kiếm', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Tìm kiếm' }).fill('tiramisu');
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await expect(page).toHaveURL(/\/vi\/search\?q=tiramisu/);
+  await expect(page.getByRole('heading', { name: 'Món bánh' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tiramisu Premium' }).first()).toBeVisible();
+
+  await login(page);
+  await publishPost(page, 'Bài tìm kiếm e2e');
+  await page.goto('/vi/search?q=' + encodeURIComponent('TÌM kiếm e2e'));
+  await expect(page.getByRole('heading', { name: 'Tin tức' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bài tìm kiếm e2e/ })).toBeVisible();
+  await page.goto('/vi/search?q=zzzz-khong-co');
+  await expect(page.getByText('Không tìm thấy kết quả phù hợp.')).toBeVisible();
+});
+
+test('an item page shows extra photos, structured data and adds to the order basket', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/menu/new');
+  const png = (color: string) => sharp({ create: { width: 90, height: 60, channels: 3, background: color } }).png().toBuffer();
+  await page.locator('#categoryId').selectOption({ index: 1 });
+  await page.getByLabel('Giá (VND)').fill('99.000');
+  await page.getByLabel('Tên món', { exact: true }).fill('Bánh có nhiều ảnh e2e');
+  await page.setInputFiles('#image', { name: 'main.png', mimeType: 'image/png', buffer: await png('#aa5533') });
+  await page.setInputFiles('#extraFiles', [
+    { name: 'a.png', mimeType: 'image/png', buffer: await png('#33aa55') },
+    { name: 'b.png', mimeType: 'image/png', buffer: await png('#3355aa') },
+  ]);
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/menu\?saved=1$/);
+
+  await page.goto('/vi/menu?q=nhieu+anh');
+  await page.getByRole('link', { name: 'Bánh có nhiều ảnh e2e' }).first().click();
+  await expect(page).toHaveURL(/\/vi\/menu\/\d+$/);
+  await expect(page.getByRole('heading', { name: 'Bánh có nhiều ảnh e2e', level: 1 })).toBeVisible();
+  await expect(page.getByText(/99[.,]000/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ảnh \d/ })).toHaveCount(3);
+  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').innerText()) || '{}');
+  expect(ld).toMatchObject({ '@type': 'Product', name: 'Bánh có nhiều ảnh e2e', offers: { priceCurrency: 'VND', price: 99000 } });
+
+  // the item's own button comes first on the page (related items below have their own); its label flips to "added" briefly
+  const add = page.locator('main').getByRole('button').filter({ hasText: /Thêm vào giỏ đặt|Đã thêm/ }).first();
+  await add.click();
+  await expect(add).toHaveText('Đã thêm ✓');
+  await expect(add).toHaveText('Thêm vào giỏ đặt');
+  await add.click();
+  await expect(page.getByRole('link', { name: /Giỏ đặt hàng \(2\)/ })).toBeVisible();
+
+  await page.reload(); // the basket survives a reload
+  await expect(page.getByRole('link', { name: /Giỏ đặt hàng \(2\)/ })).toBeVisible();
+  await page.getByRole('link', { name: /Giỏ đặt hàng/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Giỏ đặt hàng', level: 1 })).toBeVisible();
+  await expect(page.getByText(/Tạm tính: 198[.,]000/)).toBeVisible();
+  await page.getByLabel('SL').fill('3');
+  await expect(page.getByText(/Tạm tính: 297[.,]000/)).toBeVisible();
+  const mail = await page.getByRole('link', { name: 'Gửi qua email' }).getAttribute('href');
+  expect(decodeURIComponent(mail ?? '')).toContain('- 3 x Bánh có nhiều ảnh e2e');
+  await page.getByRole('button', { name: 'Xoá', exact: true }).click();
+  await expect(page.getByText('Giỏ đặt hàng đang trống.')).toBeVisible();
+});
+
+test('a corrupted basket in localStorage is ignored instead of breaking the page', async ({ page }) => {
+  await page.goto('/vi');
+  await page.evaluate(() => localStorage.setItem('kn-basket', '{"oops":['));
+  await page.goto('/vi/basket');
+  await expect(page.getByText('Giỏ đặt hàng đang trống.')).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('kn-basket', JSON.stringify([{ id: 'x', name: 1 }, { id: 5, name: '<img src=x onerror=alert(1)>', price: 5, qty: 2 }])));
+  await page.reload();
+  await expect(page.getByText('<img src=x onerror=alert(1)>')).toBeVisible(); // shown as text, never as markup
+  await page.evaluate(() => localStorage.clear());
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -401,5 +503,9 @@ test.describe('phone width (layout)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto('/vi/menu');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    for (const path of ['/vi/search?q=tiramisu', '/vi/basket', '/vi/contact', '/vi/news']) {
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
+    }
   });
 });

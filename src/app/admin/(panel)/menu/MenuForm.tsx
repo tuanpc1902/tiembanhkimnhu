@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { Check, Field, Select } from '@/components/admin/fields';
-import { cardCls } from '@/components/admin/styles';
+import { cardCls, inputCls, labelCls } from '@/components/admin/styles';
 import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import { saveMenuItemAction } from './actions';
 
@@ -11,6 +11,7 @@ export type MenuFormItem = {
   categoryId: number;
   price: number;
   image: string | null;
+  extraImages?: string[];
   isAvailable: boolean;
   isFeatured: boolean;
   text: { vi: { name: string; description: string }; en: { name: string; description: string } };
@@ -29,6 +30,21 @@ export function MenuForm({ categories, item }: { categories: Array<{ id: number;
             <img src={`/uploads/${item.image}`} alt="" className="h-16 w-16 rounded-lg object-cover" />
             <Check label="Xoá ảnh hiện tại" name="removeImage" />
           </div>
+        )}
+      </div>
+      <div>
+        <label htmlFor="extraFiles" className={labelCls}>Ảnh phụ (xem ở trang chi tiết món)</label>
+        <input id="extraFiles" name="extraFiles" type="file" accept="image/*" multiple className={inputCls} />
+        <p className="mt-1 text-xs text-cocoa/60">Chọn được nhiều ảnh cùng lúc, tối đa 12 ảnh phụ.</p>
+        {!!item?.extraImages?.length && (
+          <ul className="mt-2 flex flex-wrap gap-3">
+            {item.extraImages.map((rel) => (
+              <li key={rel} className="space-y-1 text-center">
+                <img src={`/uploads/${rel}`} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                <Check label="Xoá" name="removeExtra" value={rel} />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
       <div className="flex flex-wrap gap-6">

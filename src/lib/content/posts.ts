@@ -3,7 +3,7 @@ import { getDb } from '@/db/client';
 import { posts, postTranslations } from '@/db/schema';
 import { localize } from '@/lib/i18n/localize';
 import type { Locale } from '@/lib/i18n/locales';
-import { uniqueSlug } from '@/lib/slug';
+import { foldText, uniqueSlug } from '@/lib/slug';
 import { isUploadPath } from '@/lib/uploads/path';
 import { normalizeTranslations, toTranslationInput, ValidationError, type TranslationInput } from './translations';
 
@@ -119,4 +119,16 @@ export function deletePost(id: number): string | null {
   const row = db.select({ cover: posts.coverImage }).from(posts).where(eq(posts.id, id)).get();
   db.delete(posts).where(eq(posts.id, id)).run();
   return row?.cover ?? null;
+}
+
+/** Published posts whose title or excerpt contains every word of the query (accents and case ignored), newest first. */
+export function searchPosts(locale: Locale, query: string, limit = 20, now = Date.now()): PostSummary[] {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return listPosts(locale, { publishedOnly: true }, now)
+    .filter((p) => {
+      const hay = foldText(`${p.title} ${p.excerpt}`);
+      return words.every((w) => hay.includes(w));
+    })
+    .slice(0, limit);
 }

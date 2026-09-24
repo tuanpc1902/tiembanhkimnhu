@@ -18,10 +18,10 @@ export function Field({
   );
 }
 
-export function Check({ label, name, defaultChecked = false }: { label: string; name: string; defaultChecked?: boolean }) {
+export function Check({ label, name, defaultChecked = false, value }: { label: string; name: string; defaultChecked?: boolean; value?: string }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4" /> {label}
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="h-4 w-4" /> {label}
     </label>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { resetDbForTests } from '@/db/client';
 import { ValidationError } from '@/lib/content/translations';
-import { savePost, listPosts, countPosts, getPostBySlug, getPostForEdit, deletePost, type PostInput } from '@/lib/content/posts';
+import { savePost, listPosts, countPosts, searchPosts, getPostBySlug, getPostForEdit, deletePost, type PostInput } from '@/lib/content/posts';
 
 const NOW = Date.UTC(2026, 8, 24, 12);
 const DAY = 86_400_000;
@@ -66,6 +66,19 @@ describe('posts', () => {
     expect(titles(6)).toEqual([]);
     expect(countPosts({ publishedOnly: true }, NOW)).toBe(5);
     expect(countPosts({}, NOW)).toBe(7);
+  });
+
+  it('searches published posts by title or excerpt, ignoring accents, case and word order', () => {
+    savePost(post({ title: 'Bánh Trung Thu 2026', publishedAt: NOW - DAY }), NOW);
+    savePost({ ...post({ title: 'Tin khác', publishedAt: NOW - 2 * DAY }), text: { vi: { title: 'Tin khác', excerpt: 'Mẹo giữ bánh kem tươi', body: 'x' }, en: { title: '', excerpt: '', body: '' } } }, NOW);
+    savePost(post({ title: 'Bánh nháp', status: 'draft' }), NOW);
+    const titles = (q: string, limit?: number) => searchPosts('vi', q, limit, NOW).map((p) => p.title);
+    expect(titles('TRUNG thu')).toEqual(['Bánh Trung Thu 2026']);
+    expect(titles('kem banh')).toEqual(['Tin khác']);
+    expect(titles('bánh')).toEqual(['Bánh Trung Thu 2026', 'Tin khác']);
+    expect(titles('bánh', 1)).toEqual(['Bánh Trung Thu 2026']);
+    expect(titles('nháp')).toEqual([]);
+    expect(titles('   ')).toEqual([]);
   });
 
   it('refuses to update a post that was deleted in another tab instead of silently recreating it', () => {

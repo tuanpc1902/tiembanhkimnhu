@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { localePath, SHOP_NAME } from '@/lib/site';
+import { BasketLink } from './basket/BasketLink';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNav } from './MobileNav';
 
@@ -30,7 +31,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           {SHOP_NAME}
         </Link>
         <nav className="hidden items-center gap-1 lg:flex">{nav}</nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2.5 py-1.5 text-base hover:bg-butter">
+            <span aria-hidden>🔍</span>
+          </Link>
+          <BasketLink href={localePath(locale, '/basket')} label={t('nav.basket')} />
           <LanguageSwitcher locale={locale} />
           <MobileNav label={t('nav.open')}>{nav}</MobileNav>
         </div>

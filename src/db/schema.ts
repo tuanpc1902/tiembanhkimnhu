@@ -128,3 +128,11 @@ export const sessions = sqliteTable('sessions', {
   userId: integer('user_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
   expiresAt: integer('expires_at').notNull(),
 });
+
+/** Extra photos of a menu item, after its main `image`. */
+export const menuItemImages = sqliteTable('menu_item_images', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  image: text('image').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});

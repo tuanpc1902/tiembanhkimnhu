@@ -81,4 +81,19 @@ describe('releaseImage', () => {
     await releaseImage(rel);
     expect(exists(rel)).toBe(false);
   });
+
+  it('keeps a file used as an extra photo of a menu item', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 6, height: 6, channels: 3, background: '#3a7' } }).png().toBuffer());
+    const rel = await saveImage(png);
+    const categoryId = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'A' }, en: { name: '' } } });
+    const itemId = saveMenuItem({
+      categoryId, price: 1, image: null, extraImages: [rel], isAvailable: true, isFeatured: false,
+      text: { vi: { name: 'X', description: '' }, en: { name: '', description: '' } },
+    });
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(true);
+    deleteMenuItem(itemId);
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(false);
+  });
 });
