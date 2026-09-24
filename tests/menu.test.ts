@@ -4,7 +4,7 @@ import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
   saveMenuItem, listMenuItems, getMenuSections, listMenuItemsAdmin, getMenuItemForEdit,
-  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, listMenuNeedingEnglish, saveMenuItemEnglish, type MenuItemInput,
+  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, listMenuNeedingEnglish, saveMenuItemEnglish, getCategoryTiles, type MenuItemInput,
 } from '@/lib/content/menu';
 
 let catA: number;
@@ -59,6 +59,17 @@ describe('menu items', () => {
     expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['A']);
     expect(listMenuItems('vi', { includeUnavailable: true }).map((i) => i.name)).toEqual(['A', 'B', 'C']);
     expect(listMenuItems('vi', { limit: 1 })).toHaveLength(1);
+  });
+
+  it('builds home category tiles from active top-level categories with a cover photo and item count', () => {
+    saveMenuItem(item({ vi: 'Không ảnh', categoryId: catA }));
+    saveMenuItem(item({ vi: 'Có ảnh', categoryId: catB, image: '2026/09/0000000000000007.webp' }));
+    saveMenuItem(item({ vi: 'Hết hàng', categoryId: catB, image: '2026/09/0000000000000008.webp', isAvailable: false }));
+    const other = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Trống' }, en: { name: '' } } });
+    const tiles = getCategoryTiles('en');
+    expect(tiles.map((t) => t.name)).toEqual(['Cakes']); // 'Trống' has no items, so no tile
+    expect(tiles[0]).toMatchObject({ slug: 'banh-kem', count: 2, cover: '2026/09/0000000000000007.webp' }); // child photo, available items only
+    expect(other).toBeGreaterThan(0);
   });
 
   it('lists items still missing an English name and saves English without touching Vietnamese', () => {

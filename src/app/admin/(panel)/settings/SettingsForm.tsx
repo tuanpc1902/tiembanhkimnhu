@@ -19,6 +19,11 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
         <Field label={`Giờ mở cửa${suffix}`} name={`openingHours_${locale}`} defaultValue={v('openingHours')} textarea rows={3} hint="Mỗi dòng một khung giờ." />
         <Field label={`Ghi chú giao hàng${suffix}`} name={`deliveryNote_${locale}`} defaultValue={v('deliveryNote')} />
         <Field label={`Chứng nhận${suffix}`} name={`certifications_${locale}`} defaultValue={v('certifications')} textarea rows={3} hint="Mỗi dòng một chứng nhận (hiện ở trang Giới thiệu)." />
+        <Field label={`Thanh thông báo trên cùng${suffix}`} name={`topBar_${locale}`} defaultValue={v('topBar')} hint="Một dòng ngắn hiện phía trên menu. Để trống để ẩn." />
+        <Field label={`Thông tin công ty (chân trang)${suffix}`} name={`companyInfo_${locale}`} defaultValue={v('companyInfo')} textarea rows={5} hint="Mỗi dòng một thông tin: tên công ty, mã số thuế, giấy phép, ISO…" />
+        <Field label={`Điểm nổi bật (trang chủ)${suffix}`} name={`highlights_${locale}`} defaultValue={v('highlights')} textarea rows={6} hint="Mỗi dòng một mục theo dạng: Tiêu đề|Mô tả ngắn." />
+        <Field label={`Chính sách giao hàng (trang chủ)${suffix}`} name={`deliveryPolicy_${locale}`} defaultValue={v('deliveryPolicy')} textarea rows={4} />
+        <Field label={`Đối tác giao hàng${suffix}`} name={`deliveryPartners_${locale}`} defaultValue={v('deliveryPartners')} textarea rows={4} hint="Mỗi dòng một đối tác." />
         <Field label={`Tiêu đề banner theo mùa${suffix}`} name={`seasonalBannerTitle_${locale}`} defaultValue={v('seasonalBannerTitle')} />
         <Field label={`Nội dung banner theo mùa${suffix}`} name={`seasonalBannerText_${locale}`} defaultValue={v('seasonalBannerText')} textarea rows={3} />
       </>
@@ -32,6 +37,7 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
         <Field label="Email" name="email" type="email" defaultValue={plain.email} />
         <Field label="Zalo (đường dẫn)" name="zalo" defaultValue={plain.zalo} hint="Ví dụ https://zalo.me/0344777818" />
         <Field label="Facebook (đường dẫn)" name="facebook" defaultValue={plain.facebook} />
+        <Field label="Facebook fanpage bánh bao (đường dẫn)" name="facebookBao" defaultValue={plain.facebookBao} />
         <Field label="TikTok (đường dẫn)" name="tiktok" defaultValue={plain.tiktok} />
         <Field label="Liên kết bản đồ" name="mapLink" defaultValue={plain.mapLink} hint="Dán liên kết Google Maps." />
       </div>

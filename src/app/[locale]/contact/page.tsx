@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ContactButtons } from '@/components/ContactButtons';
+import { MapEmbed } from '@/components/MapEmbed';
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
@@ -41,6 +42,9 @@ export default async function ContactPage({ params }: Props) {
           </a>
         </p>
       )}
+      <div className="mt-8">
+        <MapEmbed address={s.address} title={t('contact.mapTitle')} />
+      </div>
       <div className="mt-8">
         <ContactButtons locale={locale} settings={s} />
       </div>

@@ -33,7 +33,7 @@ describe('settings', () => {
   });
 
   it('rejects non-http(s) URLs, including javascript:', () => {
-    for (const key of ['zalo', 'facebook', 'tiktok', 'mapLink'] as const) {
+    for (const key of ['zalo', 'facebook', 'facebookBao', 'tiktok', 'mapLink'] as const) {
       const bad = blank();
       bad.plain[key] = 'javascript:alert(1)';
       expect(() => saveSettings(bad)).toThrow(ValidationError);

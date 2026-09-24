@@ -202,3 +202,18 @@ export function saveMenuItemEnglish(id: number, text: { name: string; descriptio
     if (name || description) tx.insert(menuItemTranslations).values({ menuItemId: id, locale: 'en', name, description }).run();
   });
 }
+
+export type CategoryTile = { id: number; slug: string; name: string; isSeasonal: boolean; count: number; cover: string | null };
+
+/** One tile per active top-level category that has available items: name, item count and the first photo found. */
+export function getCategoryTiles(locale: Locale): CategoryTile[] {
+  const items = loadLocalized(locale).filter((i) => i.isAvailable);
+  const tiles: CategoryTile[] = [];
+  for (const root of listCategoryTree(locale)) {
+    const ids = new Set([root.id, ...root.children.map((c) => c.id)]);
+    const inTree = items.filter((i) => ids.has(i.categoryId));
+    if (inTree.length === 0) continue;
+    tiles.push({ id: root.id, slug: root.slug, name: root.name, isSeasonal: root.isSeasonal, count: inTree.length, cover: inTree.find((i) => i.image)?.image ?? null });
+  }
+  return tiles;
+}

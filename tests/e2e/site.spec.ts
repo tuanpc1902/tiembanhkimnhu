@@ -337,6 +337,44 @@ test.describe('phone width', () => {
   });
 });
 
+test('the home page shows the announcement bar, category tiles, highlights, delivery info and floating contact buttons', async ({ page }) => {
+  await page.goto('/vi');
+  await expect(page.getByText('Giao hàng tận nơi · Hotline').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Danh mục bánh' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vì sao chọn Kim Như' })).toBeVisible();
+  await expect(page.getByText('Công suất lớn')).toBeVisible();
+  await expect(page.getByText('Đối tác giao hàng trong tỉnh')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gọi điện' })).toHaveAttribute('href', /^tel:/);
+});
+
+test('the footer shows company info and the contact page embeds a map', async ({ page }) => {
+  await page.goto('/vi/contact');
+  await expect(page.getByText('Mã số thuế: 3901332246')).toBeVisible();
+  await expect(page.locator('iframe[title="Vị trí trên bản đồ"]')).toHaveAttribute('src', /google\.com\/maps\?q=.*output=embed/);
+});
+
+test('a policy page written in the admin appears at /p/<key>, in the footer, and old policy URLs reach it', async ({ page, request }) => {
+  await login(page);
+  await page.goto('/admin/pages');
+  await expect(page.getByText('Chưa có nội dung').first()).toBeVisible();
+  await page.goto('/admin/pages/returns');
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Chính sách đổi trả e2e');
+  await page.getByLabel('Nội dung', { exact: true }).fill('Đổi trả trong **24 giờ**.');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu').first()).toBeVisible();
+
+  await page.goto('/vi/p/returns');
+  await expect(page.getByRole('heading', { name: 'Chính sách đổi trả e2e', level: 1 })).toBeVisible();
+  await expect(page.locator('footer').getByRole('link', { name: 'Chính sách đổi trả e2e' })).toHaveAttribute('href', '/vi/p/returns');
+
+  const old = await request.get('/chinh-sach', { maxRedirects: 0 });
+  expect(old.status()).toBe(301);
+  expect(old.headers()['location']).toContain('/vi/p/returns');
+
+  expect((await request.get('/vi/p/not-a-page')).status()).toBe(404);
+  expect((await request.get('/vi/p/privacy')).status()).toBe(404); // no content yet
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

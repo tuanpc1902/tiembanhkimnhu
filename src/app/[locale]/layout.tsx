@@ -4,8 +4,12 @@ import { getSettings } from '@/lib/content/settings';
 import { getConfig } from '@/lib/config';
 import { resolveLocale } from '@/lib/i18n/route';
 import { SHOP_NAME } from '@/lib/site';
+import { FloatingContact } from '@/components/FloatingContact';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { TopBar } from '@/components/TopBar';
+import { telHref } from '@/lib/content/settings';
+import { makeT } from '@/lib/i18n/ui-strings';
 import '../globals.css';
 
 export const dynamic = 'force-dynamic';
@@ -27,12 +31,20 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 export default async function LocaleLayout({ children, params }: Props) {
   const locale = await resolveLocale(params);
   const settings = getSettings(locale);
+  const t = makeT(locale);
   return (
     <html lang={locale} className={`${serif.variable} ${sans.variable}`}>
       <body className="min-h-screen antialiased">
+        <TopBar text={settings.topBar} />
         <SiteHeader locale={locale} />
         {children}
         <SiteFooter locale={locale} settings={settings} />
+        <FloatingContact
+          phoneHref={settings.phone ? telHref(settings.phone) : null}
+          zalo={settings.zalo}
+          facebook={settings.facebook}
+          labels={{ call: t('float.call'), zalo: t('float.zalo'), facebook: t('float.facebook'), top: t('float.top') }}
+        />
       </body>
     </html>
   );

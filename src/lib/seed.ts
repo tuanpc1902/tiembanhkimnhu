@@ -15,7 +15,7 @@ export async function seedDefaults(opts: { admin?: { email: string; password: st
     summary.categories++;
   }
 
-  for (const [key, text] of Object.entries(SEED_PAGES) as Array<[PageKey, (typeof SEED_PAGES)[PageKey]]>) {
+  for (const [key, text] of Object.entries(SEED_PAGES) as Array<[PageKey, { vi: { title: string; body: string }; en: { title: string; body: string } }]>) {
     if (pageExists(key)) continue;
     savePage(key, { vi: { ...text.vi }, en: { ...text.en } });
     summary.pages++;

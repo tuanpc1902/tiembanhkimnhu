@@ -6,16 +6,16 @@ import { LOCALES, type Locale } from '@/lib/i18n/locales';
 import { isUploadPath } from '@/lib/uploads/path';
 import { normalizeTranslations, toTranslationInput, ValidationError, type TranslationInput } from './translations';
 
-export const PLAIN_KEYS = ['phone', 'email', 'zalo', 'facebook', 'tiktok', 'address', 'mapLink', 'seasonalBannerEnabled', 'heroImage'] as const;
-export const TEXT_KEYS = ['tagline', 'aboutText', 'openingHours', 'deliveryNote', 'certifications', 'seasonalBannerTitle', 'seasonalBannerText'] as const;
+export const PLAIN_KEYS = ['phone', 'email', 'zalo', 'facebook', 'facebookBao', 'tiktok', 'address', 'mapLink', 'seasonalBannerEnabled', 'heroImage'] as const;
+export const TEXT_KEYS = ['tagline', 'aboutText', 'openingHours', 'deliveryNote', 'certifications', 'seasonalBannerTitle', 'seasonalBannerText', 'topBar', 'companyInfo', 'deliveryPartners', 'deliveryPolicy', 'highlights'] as const;
 export type PlainKey = (typeof PLAIN_KEYS)[number];
 export type TextKey = (typeof TEXT_KEYS)[number];
 export type Settings = Record<PlainKey, string> & Record<TextKey, string>;
 export type SettingsInput = { plain: Record<PlainKey, string>; text: Record<TextKey, TranslationInput<'value'>> };
 
-const URL_KEYS: PlainKey[] = ['zalo', 'facebook', 'tiktok', 'mapLink'];
+const URL_KEYS: PlainKey[] = ['zalo', 'facebook', 'facebookBao', 'tiktok', 'mapLink'];
 const LABELS: Record<PlainKey, string> = {
-  phone: 'Điện thoại', email: 'Email', zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok',
+  phone: 'Điện thoại', email: 'Email', zalo: 'Zalo', facebook: 'Facebook (fanpage tiệm)', facebookBao: 'Facebook (fanpage bánh bao)', tiktok: 'TikTok',
   address: 'Địa chỉ', mapLink: 'Liên kết bản đồ', seasonalBannerEnabled: 'Banner theo mùa', heroImage: 'Ảnh trang chủ',
 };
 

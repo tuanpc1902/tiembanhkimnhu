@@ -3,9 +3,10 @@ import { ContactButtons } from '@/components/ContactButtons';
 import { MenuCard } from '@/components/MenuCard';
 import { SmartImage } from '@/components/SmartImage';
 import { listCategoryTree } from '@/lib/content/categories';
-import { listMenuItems } from '@/lib/content/menu';
+import { getCategoryTiles, listMenuItems } from '@/lib/content/menu';
 import { listPosts } from '@/lib/content/posts';
 import { getSettings } from '@/lib/content/settings';
+import { parseHighlights, splitLines } from '@/lib/content/text-lines';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { formatDate, localePath, SHOP_NAME } from '@/lib/site';
@@ -18,6 +19,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const featured = listMenuItems(locale, { featuredOnly: true, limit: 8 });
   const news = listPosts(locale, { publishedOnly: true, limit: 3 });
   const seasonal = listCategoryTree(locale).find((c) => c.isSeasonal);
+  const tiles = getCategoryTiles(locale);
+  const highlights = parseHighlights(s.highlights);
+  const partners = splitLines(s.deliveryPartners);
   const menuHref = localePath(locale, '/menu');
 
   return (
@@ -52,6 +56,23 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
       )}
 
+      {tiles.length > 0 && (
+        <section className="mx-auto mt-14 max-w-6xl px-4" aria-labelledby="home-categories">
+          <h2 id="home-categories" className="mb-6 text-3xl font-bold">{t('home.categories')}</h2>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {tiles.map((c) => (
+              <Link key={c.id} href={`${menuHref}#${c.slug}`} className="group overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+                <SmartImage src={c.cover ? imageUrl(c.cover) : null} alt={c.name} className="aspect-square w-full transition group-hover:scale-105" />
+                <div className="p-3">
+                  <h3 className="font-serif text-base font-semibold">{c.name}</h3>
+                  <p className="text-xs text-cocoa/60">{c.count} {t('home.itemsCount')}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {featured.length > 0 && (
         <section className="mx-auto mt-14 max-w-6xl px-4">
           <h2 className="mb-6 text-3xl font-bold">{t('home.featured')}</h2>
@@ -59,6 +80,39 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {featured.map((item) => (
               <MenuCard key={item.id} item={item} locale={locale} />
             ))}
+          </div>
+        </section>
+      )}
+
+      {highlights.length > 0 && (
+        <section className="mx-auto mt-14 max-w-6xl px-4" aria-labelledby="home-highlights">
+          <h2 id="home-highlights" className="mb-6 text-3xl font-bold">{t('home.highlights')}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {highlights.map((h) => (
+              <div key={h.title} className="rounded-2xl border border-cocoa/10 bg-butter/50 p-5">
+                <h3 className="font-serif text-lg font-semibold">{h.title}</h3>
+                {h.text && <p className="mt-1 text-sm leading-relaxed">{h.text}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(s.deliveryPolicy || partners.length > 0) && (
+        <section className="mx-auto mt-14 max-w-6xl px-4" aria-labelledby="home-delivery">
+          <div className="rounded-2xl bg-cocoa p-6 text-cream md:p-8">
+            <h2 id="home-delivery" className="text-2xl font-bold">{t('home.delivery')}</h2>
+            {s.deliveryPolicy && <p className="mt-2 whitespace-pre-line leading-relaxed">{s.deliveryPolicy}</p>}
+            {partners.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-semibold">{t('home.deliveryPartners')}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {partners.map((p) => (
+                    <li key={p} className="rounded-full bg-cream/15 px-4 py-1 text-sm">{p}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
       )}
