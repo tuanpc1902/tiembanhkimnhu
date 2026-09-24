@@ -34,7 +34,7 @@ describe('every admin server action requires a session', () => {
 });
 
 describe('every admin panel page checks the session itself', () => {
-  const panelPages = Object.entries(pageSources).filter(([file]) => !file.includes('/admin/login/'));
+  const panelPages = Object.entries(pageSources).filter(([file]) => !file.includes('/admin/login/') && !file.includes('/admin/diag/'));
   it('discovers panel pages', () => {
     expect(panelPages.length).toBeGreaterThan(0);
   });

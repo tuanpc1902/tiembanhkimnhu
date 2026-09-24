@@ -7,8 +7,8 @@
   --color-caramel-dark: #8a5522;
   --color-cocoa: #4a2f22;
   --color-berry: #b5483a;
-  --font-serif: var(--font-serif-loaded), Georgia, serif;
-  --font-sans: var(--font-sans-loaded), system-ui, sans-serif;
+  --font-serif: var(--font-serif-loaded, Georgia), Georgia, serif;
+  --font-sans: var(--font-sans-loaded, system-ui), system-ui, sans-serif;
 }
 
 body {

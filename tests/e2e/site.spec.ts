@@ -49,6 +49,23 @@ test('the dev server serves its CSS to previews opened through a tunnel, but not
   expect((await asFrom('https://random.example.dev')).status()).toBe(403);
 });
 
+test('the CSS diagnostics page checks every key utility and passes in a modern browser', async ({ page }) => {
+  await page.goto('/admin/diag');
+  await page.getByRole('button', { name: 'Chạy kiểm tra' }).click();
+  const report = page.getByTestId('diag-report');
+  await expect(report).toContainText('Tổng kết: ĐẠT');
+  for (const cls of ['hidden', 'flex', 'p-4', 'gap-3', 'text-3xl', 'rounded-lg', 'bg-cocoa', 'max-w-xs', 'md:flex', 'md:hidden']) {
+    await expect(report).toContainText(`OK    ${cls}`);
+  }
+  await expect(report).not.toContainText('LỖI');
+});
+
+test('admin pages use a real sans-serif font stack, not the browser fallback', async ({ page }) => {
+  await page.goto('/admin/login');
+  const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(font).toContain('system-ui');
+});
+
 test('the admin area is closed to visitors', async ({ page }) => {
   await page.goto('/admin/translations');
   await expect(page).toHaveURL(/\/admin\/login$/);
