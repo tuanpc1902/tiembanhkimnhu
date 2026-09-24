@@ -3,7 +3,7 @@ import { resetDbForTests } from '@/db/client';
 import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
-  saveMenuItem, deleteMenuItem, getMenuItemForEdit, getMenuItemDetail, listRelatedMenuItems, searchMenuItems, type MenuItemInput,
+  saveMenuItem, deleteMenuItem, bulkDeleteMenuItems, getMenuItemForEdit, getMenuItemDetail, listRelatedMenuItems, searchMenuItems, type MenuItemInput,
 } from '@/lib/content/menu';
 import { MAX_EXTRA_IMAGES } from '@/lib/limits';
 
@@ -120,5 +120,23 @@ describe('search', () => {
 
   it('a blank query means no filter', () => {
     expect(names({ q: '   ' })).toHaveLength(4);
+  });
+});
+
+describe('bulk delete', () => {
+  it('deletes the selected items and reports every photo file they used, once each', () => {
+    const a = saveMenuItem(item({ vi: 'A', image: P(1), extraImages: [P(2), P(3)] }));
+    const b = saveMenuItem(item({ vi: 'B', image: P(2) }));
+    const keep = saveMenuItem(item({ vi: 'Giữ', image: P(9) }));
+    const { count, images } = bulkDeleteMenuItems([a, b, 999]);
+    expect(count).toBe(2);
+    expect([...images].sort()).toEqual([P(1), P(2), P(3)]);
+    expect(getMenuItemForEdit(a)).toBeUndefined();
+    expect(getMenuItemForEdit(b)).toBeUndefined();
+    expect(getMenuItemForEdit(keep)).toBeDefined();
+  });
+
+  it('refuses an empty selection', () => {
+    expect(() => bulkDeleteMenuItems([])).toThrow(ValidationError);
   });
 });

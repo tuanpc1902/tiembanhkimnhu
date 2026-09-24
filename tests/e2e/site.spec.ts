@@ -188,6 +188,34 @@ test('bulk actions change several menu items at once', async ({ page }) => {
   await expect(page.getByText('Tạm hết', { exact: true })).toHaveCount(0);
 });
 
+test('bulk delete removes only the chosen items, and only after a confirmation', async ({ page }) => {
+  await login(page);
+  for (const name of ['Xoá thử A e2e', 'Xoá thử B e2e', 'Giữ lại e2e']) {
+    await page.goto('/admin/menu/new');
+    await page.locator('#categoryId').selectOption({ index: 1 });
+    await page.getByLabel('Giá (VND)').fill('1000');
+    await page.getByLabel('Tên món', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/menu\?saved=1$/);
+  }
+  const row = (name: string) => page.locator('li', { hasText: name });
+  await row('Xoá thử A e2e').locator('input[name="ids"]').check();
+  await row('Xoá thử B e2e').locator('input[name="ids"]').check();
+  await page.getByLabel('Thao tác hàng loạt').selectOption('delete');
+
+  page.once('dialog', (d) => d.dismiss()); // declined: nothing happens
+  await page.getByRole('button', { name: 'Áp dụng cho món đã chọn' }).click();
+  await expect(page.getByText('Xoá thử A e2e')).toBeVisible();
+
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Áp dụng cho món đã chọn' }).click();
+  await expect(page.getByText('Đã xoá 2 món.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Xoá thử A e2e')).toHaveCount(0);
+  await expect(page.getByText('Xoá thử B e2e')).toHaveCount(0);
+  await expect(page.getByText('Giữ lại e2e')).toBeVisible();
+});
+
 test('a new item can be translated from the quick-translate screen', async ({ page }) => {
   await login(page);
   await page.goto('/admin/menu/new');

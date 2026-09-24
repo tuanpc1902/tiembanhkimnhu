@@ -289,3 +289,17 @@ export function searchMenuItems(locale: Locale, opts: { q?: string; categoryId?:
   else if (opts.sort === 'name') items = [...items].sort((a, b) => foldText(a.name).localeCompare(foldText(b.name)));
   return items;
 }
+
+/** Deletes many items. Returns how many were removed and every photo path they used (main and extra, once each). */
+export function bulkDeleteMenuItems(ids: number[]): { count: number; images: string[] } {
+  if (ids.length === 0) throw new ValidationError('Hãy chọn ít nhất một món.');
+  return getDb().transaction((tx) => {
+    const rows = tx.select({ id: menuItems.id, image: menuItems.image }).from(menuItems).where(inArray(menuItems.id, ids)).all();
+    if (rows.length === 0) return { count: 0, images: [] };
+    const found = rows.map((r) => r.id);
+    const extras = tx.select({ image: menuItemImages.image }).from(menuItemImages).where(inArray(menuItemImages.menuItemId, found)).all();
+    const images = [...new Set([...rows.map((r) => r.image), ...extras.map((e) => e.image)].filter((p): p is string => !!p))];
+    tx.delete(menuItems).where(inArray(menuItems.id, found)).run(); // translations and extra photo rows cascade
+    return { count: rows.length, images };
+  });
+}

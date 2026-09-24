@@ -5,7 +5,7 @@ import { guarded, revalidateSite, type ActionState } from '@/lib/admin/action-he
 import { bool, fileBytes, filesBytes, money, optionalInt, parseIds, str, translations } from '@/lib/admin/form';
 import { requireAdmin } from '@/lib/auth/guard';
 import { ValidationError } from '@/lib/content/translations';
-import { bulkUpdateMenuItems, deleteMenuItem, getMenuItemForEdit, reorderMenuItems, saveMenuItem, type BulkPatch } from '@/lib/content/menu';
+import { bulkDeleteMenuItems, bulkUpdateMenuItems, deleteMenuItem, getMenuItemForEdit, reorderMenuItems, saveMenuItem, type BulkPatch } from '@/lib/content/menu';
 import { MAX_EXTRA_IMAGES } from '@/lib/limits';
 import { saveImage } from '@/lib/uploads/process';
 import { releaseImage } from '@/lib/uploads/release';
@@ -93,6 +93,12 @@ export async function bulkMenuAction(_prev: ActionState, fd: FormData): Promise<
   return guarded(async () => {
     const ids = fd.getAll('ids').map(Number).filter((n) => Number.isInteger(n) && n > 0);
     const op = str(fd, 'op');
+    if (op === 'delete') {
+      const { count, images } = bulkDeleteMenuItems(ids);
+      for (const rel of images) await releaseImage(rel); // a photo another item still uses is kept
+      revalidateSite();
+      return { ok: true, message: `Đã xoá ${count} món.` };
+    }
     let patch: BulkPatch;
     if (op === 'move') {
       const categoryId = optionalInt(fd, 'categoryId');

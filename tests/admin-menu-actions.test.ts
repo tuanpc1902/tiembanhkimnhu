@@ -241,3 +241,37 @@ describe('menu extra photos', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 });
+
+describe('bulk delete action', () => {
+  it('deletes the chosen items and their photo files but keeps a photo another item still uses', async () => {
+    const solid = async (color: string, size: number): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await sharp({ create: { width: size, height: size, channels: 3, background: color } }).png().toBuffer());
+    const [p1, p2] = [await solid('#101010', 31), await solid('#202020', 32)];
+    const mk = async (name: string, files: Uint8Array<ArrayBuffer>[]) => {
+      const f = form({ ...base(), name_vi: name, image: new File([files[0]], 'a.png') });
+      if (files[1]) f.append('extraFiles', new File([files[1]], 'b.png'));
+      await expect(saveMenuItemAction(undefined, f)).rejects.toThrow('NEXT_REDIRECT');
+    };
+    await mk('Một', [p1, p2]);
+    await mk('Hai', [p1]); // shares p1 with "Một"
+    await mk('Ba', [await solid('#303030', 33)]);
+    expect(uploadedFiles()).toHaveLength(3);
+    const items = listMenuItems('vi', { includeUnavailable: true });
+    const ids = (names: string[]) => items.filter((i) => names.includes(i.name)).map((i) => i.id);
+
+    const f = form({ op: 'delete' });
+    for (const id of ids(['Một'])) f.append('ids', String(id));
+    expect(await bulkMenuAction(undefined, f)).toMatchObject({ ok: true, message: expect.stringContaining('1') });
+    expect(listMenuItems('vi', { includeUnavailable: true }).map((i) => i.name)).toEqual(['Hai', 'Ba']);
+    expect(uploadedFiles()).toHaveLength(2); // p2 was only "Một"'s extra: gone; p1 is still "Hai"'s photo
+
+    const g = form({ op: 'delete' });
+    for (const id of ids(['Hai', 'Ba'])) g.append('ids', String(id));
+    await bulkMenuAction(undefined, g);
+    expect(listMenuItems('vi', { includeUnavailable: true })).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('asks for a selection', async () => {
+    expect(await bulkMenuAction(undefined, form({ op: 'delete' }))).toHaveProperty('error');
+  });
+});

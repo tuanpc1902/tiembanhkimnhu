@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/lib/admin/action-helpers';
 import { btnCls, btnDangerCls } from './styles';
@@ -47,12 +47,21 @@ export function AdminForm({
   );
 }
 
-export function SubmitButton({ children = 'Lưu', className = '' }: { children?: ReactNode; className?: string }) {
+export function SubmitButton({
+  children = 'Lưu',
+  className = '',
+  onClick,
+}: {
+  children?: ReactNode;
+  className?: string;
+  /** Called before the form submits; calling preventDefault() cancels the submit (e.g. a declined confirmation). */
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+}) {
   const { pending: formPending } = useFormStatus(); // plain <form action> usages
   const { pending: adminPending } = useContext(FormCtx); // <AdminForm> usages
   const pending = formPending || adminPending;
   return (
-    <button type="submit" disabled={pending} className={`${btnCls} ${className}`}>
+    <button type="submit" disabled={pending} onClick={onClick} className={`${btnCls} ${className}`}>
       {pending ? 'Đang lưu…' : children}
     </button>
   );
