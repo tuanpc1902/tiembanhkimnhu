@@ -1,0 +1,10 @@
+node_modules
+.next
+/data
+/uploads
+/uploads-e2e
+/backups
+/import
+.env
+/playwright-report
+/test-results
