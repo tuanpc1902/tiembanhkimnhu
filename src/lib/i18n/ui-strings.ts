@@ -68,7 +68,8 @@ export function saveStringRows(rows: Array<{ key: string; vi: string; en: string
     for (const row of rows) {
       for (const locale of LOCALES) {
         const value = row[locale].trim();
-        if (value === '') {
+        const isDefault = value === DEFAULT_STRINGS[row.key]?.[locale];
+        if (value === '' || isDefault) {
           tx.delete(uiStrings).where(and(eq(uiStrings.key, row.key), eq(uiStrings.locale, locale))).run();
         } else {
           tx.insert(uiStrings)

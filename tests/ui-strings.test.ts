@@ -38,6 +38,13 @@ describe('ui strings', () => {
     expect(row).toMatchObject({ vi: 'Khuyến mãi', en: '', enMissing: true });
   });
 
+  it('stores nothing for values identical to the code default', async () => {
+    const { getDb } = await import('@/db/client');
+    const { uiStrings } = await import('@/db/schema');
+    saveStringRows([{ key: 'nav.menu', vi: 'Thực đơn', en: 'Menu' }]);
+    expect(getDb().select().from(uiStrings).all()).toHaveLength(0);
+  });
+
   it('lists all default keys', () => {
     const rows = listStringRows();
     expect(rows.find((r) => r.key === 'nav.home')).toMatchObject({ vi: 'Trang chủ', en: 'Home', enMissing: false });
