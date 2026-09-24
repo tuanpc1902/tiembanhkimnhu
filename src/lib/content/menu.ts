@@ -1,0 +1,144 @@
+import { and, asc, eq, sql } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { categories, menuItemTranslations, menuItems } from '@/db/schema';
+import { localize } from '@/lib/i18n/localize';
+import type { Locale } from '@/lib/i18n/locales';
+import { foldText } from '@/lib/slug';
+import { isUploadPath } from '@/lib/uploads/path';
+import { flattenCategoryTree, listCategoryTree } from './categories';
+import { normalizeTranslations, toTranslationInput, ValidationError, type TranslationInput } from './translations';
+
+const FIELDS = ['name', 'description'] as const;
+
+export type MenuItemInput = {
+  id?: number;
+  categoryId: number;
+  price: number;
+  image: string | null;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  text: TranslationInput<'name' | 'description'>;
+};
+
+export type LocalizedMenuItem = {
+  id: number;
+  categoryId: number;
+  price: number;
+  image: string | null;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  name: string;
+  description: string;
+};
+
+export type MenuSection = { categoryId: number; slug: string; title: string; isSeasonal: boolean; items: LocalizedMenuItem[] };
+
+export function saveMenuItem(input: MenuItemInput): number {
+  if (!Number.isInteger(input.price) || input.price < 0) throw new ValidationError('Giá phải là số nguyên không âm (VND). Nhập 0 để hiển thị "Liên hệ".');
+  if (input.image !== null && !isUploadPath(input.image)) throw new ValidationError('Ảnh không hợp lệ.');
+  const rows = normalizeTranslations(input.text, FIELDS, ['name'], 'Món');
+  return getDb().transaction((tx) => {
+    if (!tx.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).get()) {
+      throw new ValidationError('Danh mục không tồn tại.');
+    }
+    const values = {
+      categoryId: input.categoryId,
+      price: input.price,
+      image: input.image,
+      isAvailable: input.isAvailable,
+      isFeatured: input.isFeatured,
+    };
+    let id = input.id;
+    if (id !== undefined) {
+      tx.update(menuItems).set(values).where(eq(menuItems.id, id)).run();
+    } else {
+      const max = tx.select({ m: sql<number>`coalesce(max(${menuItems.sortOrder}), 0)` }).from(menuItems).get()?.m ?? 0;
+      id = tx.insert(menuItems).values({ ...values, sortOrder: max + 1 }).returning({ id: menuItems.id }).get().id;
+    }
+    tx.delete(menuItemTranslations).where(eq(menuItemTranslations.menuItemId, id)).run();
+    tx.insert(menuItemTranslations)
+      .values(rows.map((r) => ({ menuItemId: id as number, locale: r.locale, name: r.name, description: r.description })))
+      .run();
+    return id;
+  });
+}
+
+function loadLocalized(locale: Locale): LocalizedMenuItem[] {
+  const db = getDb();
+  const items = db.select().from(menuItems).orderBy(asc(menuItems.sortOrder), asc(menuItems.id)).all();
+  const trans = db.select().from(menuItemTranslations).all();
+  return items.map((i) => ({
+    id: i.id,
+    categoryId: i.categoryId,
+    price: i.price,
+    image: i.image,
+    isAvailable: i.isAvailable,
+    isFeatured: i.isFeatured,
+    ...localize(trans.filter((t) => t.menuItemId === i.id), locale, FIELDS),
+  }));
+}
+
+export function listMenuItems(
+  locale: Locale,
+  opts: { categoryId?: number; featuredOnly?: boolean; includeUnavailable?: boolean; limit?: number } = {},
+): LocalizedMenuItem[] {
+  let items = loadLocalized(locale);
+  if (opts.categoryId !== undefined) items = items.filter((i) => i.categoryId === opts.categoryId);
+  if (opts.featuredOnly) items = items.filter((i) => i.isFeatured);
+  if (!opts.includeUnavailable) items = items.filter((i) => i.isAvailable);
+  return opts.limit ? items.slice(0, opts.limit) : items;
+}
+
+export function getMenuSections(locale: Locale): MenuSection[] {
+  const items = loadLocalized(locale);
+  const sections: MenuSection[] = [];
+  for (const root of listCategoryTree(locale)) {
+    const entries = [
+      { cat: root, title: root.name },
+      ...root.children.map((c) => ({ cat: c, title: `${root.name} › ${c.name}` })),
+    ];
+    for (const { cat, title } of entries) {
+      const inCat = items.filter((i) => i.categoryId === cat.id);
+      if (inCat.length) sections.push({ categoryId: cat.id, slug: cat.slug, title, isSeasonal: cat.isSeasonal, items: inCat });
+    }
+  }
+  return sections;
+}
+
+export function listMenuItemsAdmin(opts: { q?: string; categoryId?: number } = {}): Array<LocalizedMenuItem & { categoryName: string }> {
+  const names = new Map(flattenCategoryTree(listCategoryTree('vi', { includeInactive: true })).map((c) => [c.id, c.label]));
+  const needle = foldText(opts.q ?? '');
+  return loadLocalized('vi')
+    .filter((i) => (opts.categoryId === undefined || i.categoryId === opts.categoryId) && (!needle || foldText(i.name).includes(needle)))
+    .map((i) => ({ ...i, categoryName: names.get(i.categoryId) ?? '' }));
+}
+
+export function getMenuItemForEdit(id: number) {
+  const db = getDb();
+  const i = db.select().from(menuItems).where(eq(menuItems.id, id)).get();
+  if (!i) return undefined;
+  const rows = db.select().from(menuItemTranslations).where(eq(menuItemTranslations.menuItemId, id)).all();
+  return { ...i, text: toTranslationInput(rows, FIELDS) };
+}
+
+export function deleteMenuItem(id: number): string | null {
+  const db = getDb();
+  const row = db.select({ image: menuItems.image }).from(menuItems).where(eq(menuItems.id, id)).get();
+  db.delete(menuItems).where(eq(menuItems.id, id)).run();
+  return row?.image ?? null;
+}
+
+export function reorderMenuItems(ids: number[]): void {
+  getDb().transaction((tx) => {
+    ids.forEach((id, i) => tx.update(menuItems).set({ sortOrder: i }).where(eq(menuItems.id, id)).run());
+  });
+}
+
+export function findMenuItemByName(categoryId: number, viName: string): number | undefined {
+  return getDb()
+    .select({ id: menuItems.id })
+    .from(menuItems)
+    .innerJoin(menuItemTranslations, eq(menuItemTranslations.menuItemId, menuItems.id))
+    .where(and(eq(menuItems.categoryId, categoryId), eq(menuItemTranslations.locale, 'vi'), eq(menuItemTranslations.name, viName)))
+    .get()?.id;
+}

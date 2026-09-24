@@ -1,0 +1,91 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { resetDbForTests } from '@/db/client';
+import { ValidationError } from '@/lib/content/translations';
+import { saveCategory } from '@/lib/content/categories';
+import {
+  saveMenuItem, listMenuItems, getMenuSections, listMenuItemsAdmin, getMenuItemForEdit,
+  deleteMenuItem, reorderMenuItems, findMenuItemByName, type MenuItemInput,
+} from '@/lib/content/menu';
+
+let catA: number;
+let catB: number;
+
+const item = (over: Partial<MenuItemInput> & { vi: string; en?: string; desc?: string; enDesc?: string }): MenuItemInput => ({
+  categoryId: catA,
+  price: 10000,
+  image: null,
+  isAvailable: true,
+  isFeatured: false,
+  text: { vi: { name: over.vi, description: over.desc ?? '' }, en: { name: over.en ?? '', description: over.enDesc ?? '' } },
+  ...over,
+});
+
+beforeEach(() => {
+  resetDbForTests();
+  catA = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Bánh kem' }, en: { name: 'Cakes' } } });
+  catB = saveCategory({ parentId: catA, isSeasonal: false, isActive: true, name: { vi: { name: 'Bento' }, en: { name: '' } } });
+});
+
+describe('menu items', () => {
+  it('saves and localizes with per-field fallback, including whitespace-only English', () => {
+    saveMenuItem(item({ vi: 'Tiramisu', en: '   ', desc: 'Mô tả', enDesc: 'Desc' }));
+    const [en] = listMenuItems('en');
+    expect(en).toMatchObject({ name: 'Tiramisu', description: 'Desc' });
+    const [vi] = listMenuItems('vi');
+    expect(vi.description).toBe('Mô tả');
+  });
+
+  it('validates price, category, image path and Vietnamese name', () => {
+    expect(() => saveMenuItem(item({ vi: 'X', price: -1 }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: 'X', price: 1.5 }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: 'X', categoryId: 9999 }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: 'X', image: '../../etc/passwd' }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: ' ' }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: 'Free', price: 0 }))).not.toThrow();
+  });
+
+  it('filters featured and hides unavailable items by default', () => {
+    saveMenuItem(item({ vi: 'A', isFeatured: true }));
+    saveMenuItem(item({ vi: 'B', isFeatured: true, isAvailable: false }));
+    saveMenuItem(item({ vi: 'C' }));
+    expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['A']);
+    expect(listMenuItems('vi', { includeUnavailable: true }).map((i) => i.name)).toEqual(['A', 'B', 'C']);
+    expect(listMenuItems('vi', { limit: 1 })).toHaveLength(1);
+  });
+
+  it('groups items into sections titled with the category path, skipping empty categories', () => {
+    saveMenuItem(item({ vi: 'Tiramisu', categoryId: catA }));
+    saveMenuItem(item({ vi: 'Bento hoa', categoryId: catB }));
+    const sections = getMenuSections('en');
+    expect(sections.map((s) => s.title)).toEqual(['Cakes', 'Cakes › Bento']);
+    expect(sections[1].items[0].name).toBe('Bento hoa');
+    saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Rỗng' }, en: { name: '' } } });
+    expect(getMenuSections('vi')).toHaveLength(2);
+  });
+
+  it('marks unavailable items in sections instead of dropping them', () => {
+    saveMenuItem(item({ vi: 'Hết hàng', isAvailable: false }));
+    expect(getMenuSections('vi')[0].items[0].isAvailable).toBe(false);
+  });
+
+  it('admin search ignores accents and case and can filter by category', () => {
+    saveMenuItem(item({ vi: 'Bánh Mì Cốm' }));
+    saveMenuItem(item({ vi: 'Tart', categoryId: catB }));
+    expect(listMenuItemsAdmin({ q: 'BANH mi' }).map((i) => i.name)).toEqual(['Bánh Mì Cốm']);
+    expect(listMenuItemsAdmin({ categoryId: catB }).map((i) => i.name)).toEqual(['Tart']);
+    expect(listMenuItemsAdmin()[0].categoryName).toBe('Bánh kem');
+  });
+
+  it('updates, reorders, finds by name and deletes returning the image path', () => {
+    const a = saveMenuItem(item({ vi: 'A', image: '2026/09/0123456789abcdef.webp' }));
+    const b = saveMenuItem(item({ vi: 'B' }));
+    saveMenuItem(item({ id: a, vi: 'A2', price: 5, image: '2026/09/0123456789abcdef.webp' }));
+    expect(getMenuItemForEdit(a)!.text.vi.name).toBe('A2');
+    reorderMenuItems([b, a]);
+    expect(listMenuItems('vi').map((i) => i.id)).toEqual([b, a]);
+    expect(findMenuItemByName(catA, 'A2')).toBe(a);
+    expect(findMenuItemByName(catA, 'nope')).toBeUndefined();
+    expect(deleteMenuItem(a)).toBe('2026/09/0123456789abcdef.webp');
+    expect(getMenuItemForEdit(a)).toBeUndefined();
+  });
+});
