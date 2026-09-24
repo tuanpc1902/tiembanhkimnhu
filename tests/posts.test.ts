@@ -1,0 +1,58 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { resetDbForTests } from '@/db/client';
+import { ValidationError } from '@/lib/content/translations';
+import { savePost, listPosts, getPostBySlug, getPostForEdit, deletePost, type PostInput } from '@/lib/content/posts';
+
+const NOW = Date.UTC(2026, 8, 24, 12);
+const DAY = 86_400_000;
+
+const post = (over: Partial<PostInput> & { title: string }): PostInput => ({
+  coverImage: null,
+  status: 'published',
+  text: { vi: { title: over.title, excerpt: 'Tóm tắt', body: 'Nội dung' }, en: { title: '', excerpt: '', body: '' } },
+  ...over,
+});
+
+beforeEach(() => resetDbForTests());
+
+describe('posts', () => {
+  it('creates unique slugs from Vietnamese titles', () => {
+    const a = savePost(post({ title: 'Bánh Trung Thu 2026' }), NOW);
+    const b = savePost(post({ title: 'Bánh Trung Thu 2026' }), NOW);
+    expect(getPostForEdit(a)!.slug).toBe('banh-trung-thu-2026');
+    expect(getPostForEdit(b)!.slug).toBe('banh-trung-thu-2026-2');
+  });
+
+  it('stamps publishedAt when first published and keeps it on later edits', () => {
+    const id = savePost(post({ title: 'A' }), NOW);
+    expect(getPostForEdit(id)!.publishedAt).toBe(NOW);
+    savePost({ ...post({ title: 'A2' }), id }, NOW + DAY);
+    expect(getPostForEdit(id)!.publishedAt).toBe(NOW);
+  });
+
+  it('never exposes drafts or future-dated posts publicly', () => {
+    savePost(post({ title: 'Nháp', status: 'draft' }), NOW);
+    savePost(post({ title: 'Tương lai', publishedAt: NOW + DAY }), NOW);
+    const ok = savePost(post({ title: 'Đã đăng' }), NOW);
+    expect(listPosts('vi', { publishedOnly: true }, NOW).map((p) => p.title)).toEqual(['Đã đăng']);
+    expect(getPostBySlug('vi', 'nhap', NOW)).toBeUndefined();
+    expect(getPostBySlug('vi', 'tuong-lai', NOW)).toBeUndefined();
+    expect(getPostBySlug('vi', 'da-dang', NOW)?.id).toBe(ok);
+    expect(getPostBySlug('vi', 'tuong-lai', NOW + 2 * DAY)?.title).toBe('Tương lai');
+    expect(listPosts('vi', {}, NOW)).toHaveLength(3);
+  });
+
+  it('orders newest first and honours limit; localizes with fallback', () => {
+    savePost(post({ title: 'Cũ', publishedAt: NOW - 2 * DAY }), NOW);
+    savePost(post({ title: 'Mới', publishedAt: NOW - DAY }), NOW);
+    expect(listPosts('en', { publishedOnly: true, limit: 1 }, NOW)[0]).toMatchObject({ title: 'Mới', excerpt: 'Tóm tắt' });
+  });
+
+  it('validates title and cover image; deletes returning the cover path', () => {
+    expect(() => savePost(post({ title: ' ' }), NOW)).toThrow(ValidationError);
+    expect(() => savePost(post({ title: 'X', coverImage: 'http://evil/x.png' }), NOW)).toThrow(ValidationError);
+    const id = savePost(post({ title: 'Y', coverImage: '2026/09/0000000000000009.webp' }), NOW);
+    expect(deletePost(id)).toBe('2026/09/0000000000000009.webp');
+    expect(getPostForEdit(id)).toBeUndefined();
+  });
+});
