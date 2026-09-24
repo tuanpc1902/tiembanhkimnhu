@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 export function MobileNav({ label, children }: { label: string; children: React.ReactNode }) {
   const pathname = usePathname();
   return (
-    <details key={pathname} className="relative lg:hidden">
+    <details key={pathname} className="relative xl:hidden">
       <summary aria-label={label} className="cursor-pointer list-none rounded-full border border-cocoa/20 px-3 py-1.5 text-sm">
         ☰
       </summary>

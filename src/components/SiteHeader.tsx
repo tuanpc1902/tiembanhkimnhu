@@ -19,25 +19,27 @@ const LINKS = [
 
 export function SiteHeader({ locale }: { locale: Locale }) {
   const t = makeT(locale);
-  const nav = LINKS.map(([path, key]) => (
-    <Link key={key} href={localePath(locale, path)} className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium hover:bg-butter xl:px-3">
-      {t(key)}
-    </Link>
-  ));
+  // One list, two looks: compact pills in the header bar (wide screens), roomy rows in the dropdown (everything else).
+  const links = (cls: string) =>
+    LINKS.map(([path, key]) => (
+      <Link key={key} href={localePath(locale, path)} className={`whitespace-nowrap rounded-full font-medium hover:bg-butter ${cls}`}>
+        {t(key)}
+      </Link>
+    ));
   return (
     <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href={localePath(locale)} className="whitespace-nowrap font-serif text-xl font-bold">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3">
+        <Link href={localePath(locale)} className="min-w-0 font-serif text-lg font-bold leading-tight sm:text-xl xl:whitespace-nowrap">
           {SHOP_NAME}
         </Link>
-        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">{nav}</nav>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2.5 py-1.5 text-base hover:bg-butter">
+        <nav className="hidden items-center gap-1 xl:flex">{links('px-3 py-1.5 text-sm')}</nav>
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+          <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2 py-1.5 text-base hover:bg-butter sm:px-2.5">
             <span aria-hidden>🔍</span>
           </Link>
           <BasketLink href={localePath(locale, '/basket')} label={t('nav.basket')} />
           <LanguageSwitcher locale={locale} />
-          <MobileNav label={t('nav.open')}>{nav}</MobileNav>
+          <MobileNav label={t('nav.open')}>{links('px-4 py-2.5 text-base')}</MobileNav>
         </div>
       </div>
     </header>

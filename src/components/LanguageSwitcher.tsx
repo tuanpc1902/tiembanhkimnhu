@@ -18,7 +18,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
           hrefLang={l}
           aria-label={LABELS[l]}
           aria-current={l === locale ? 'true' : undefined}
-          className={`px-3 py-1.5 ${l === locale ? 'bg-cocoa text-cream' : 'hover:bg-butter'}`}
+          className={`px-2.5 py-1.5 sm:px-3 ${l === locale ? 'bg-cocoa text-cream' : 'hover:bg-butter'}`}
         >
           {l.toUpperCase()}
         </Link>

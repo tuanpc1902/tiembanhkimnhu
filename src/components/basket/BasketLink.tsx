@@ -9,7 +9,7 @@ export function BasketLink({ href, label }: { href: string; label: string }) {
   const { lines } = useBasket();
   const count = basketCount(lines);
   return (
-    <Link href={href} aria-label={count ? `${label} (${count})` : label} className="relative rounded-full px-3 py-1.5 text-sm font-medium hover:bg-butter">
+    <Link href={href} aria-label={count ? `${label} (${count})` : label} className="relative whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-medium hover:bg-butter sm:px-3">
       <span aria-hidden>🛒</span>
       <span className="hidden 2xl:inline"> {label}</span>
       {count > 0 && (

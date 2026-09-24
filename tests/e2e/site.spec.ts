@@ -647,6 +647,24 @@ test('the admin can change the sign-in email and download a backup; visitors can
   await fresh.context().close();
 });
 
+test('no public or admin page is wider than the screen at phone, tablet and laptop widths', async ({ page }) => {
+  test.setTimeout(300_000); // about 120 page loads in dev mode
+  await login(page);
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  const paths = [
+    '/vi', '/en', '/vi/menu', '/vi/menu?q=b', '/vi/news', '/vi/gallery', '/vi/about', '/vi/contact', '/vi/search?q=b', '/vi/basket',
+    '/admin', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
+    '/admin/pages', '/admin/pages/returns', '/admin/settings', '/admin/translate', '/admin/translations', '/admin/account',
+  ];
+  for (const width of [320, 390, 820, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of paths) {
+      await page.goto(path);
+      expect(await fits(), `${path} at ${width}px`).toBe(true);
+    }
+  }
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
