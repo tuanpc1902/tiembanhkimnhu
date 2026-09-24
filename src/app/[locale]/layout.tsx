@@ -21,10 +21,20 @@ type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   const locale = await resolveLocale(params);
+  const settings = getSettings(locale);
+  const description = settings.tagline || SHOP_NAME;
   return {
     metadataBase: new URL(getConfig().siteUrl),
     title: { default: SHOP_NAME, template: `%s · ${SHOP_NAME}` },
-    description: getSettings(locale).tagline || SHOP_NAME,
+    description,
+    openGraph: {
+      type: 'website',
+      siteName: SHOP_NAME,
+      locale: locale === 'vi' ? 'vi_VN' : 'en_US',
+      title: SHOP_NAME,
+      description,
+      images: settings.heroImage ? [`/uploads/${settings.heroImage}`] : undefined,
+    },
   };
 }
 

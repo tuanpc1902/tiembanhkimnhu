@@ -5,11 +5,13 @@ import { MapEmbed } from '@/components/MapEmbed';
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: makeT(await resolveLocale(params))('contact.title') };
+  const locale = await resolveLocale(params);
+  return withAlternates(locale, '/contact', { title: makeT(locale)('contact.title') });
 }
 
 export default async function ContactPage({ params }: Props) {

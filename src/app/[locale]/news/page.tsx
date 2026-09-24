@@ -5,6 +5,7 @@ import { SmartImage } from '@/components/SmartImage';
 import { countPosts, listPosts } from '@/lib/content/posts';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 import { pageCount, pageParam } from '@/lib/pagination';
 import { formatDate, localePath } from '@/lib/site';
 import { imageUrl } from '@/lib/uploads/path';
@@ -14,7 +15,8 @@ const PER_PAGE = 12;
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
-  return { title: makeT(await resolveLocale(params))('news.title') };
+  const locale = await resolveLocale(params);
+  return withAlternates(locale, '/news', { title: makeT(locale)('news.title') });
 }
 
 export default async function NewsPage({ params, searchParams }: Props) {

@@ -8,6 +8,7 @@ import { getMenuSections, MENU_SORTS, searchMenuItems, type MenuSort } from '@/l
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 import { localePath } from '@/lib/site';
 
 type Props = {
@@ -16,7 +17,8 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
-  return { title: makeT(await resolveLocale(params))('menu.title') };
+  const locale = await resolveLocale(params);
+  return withAlternates(locale, '/menu', { title: makeT(locale)('menu.title') });
 }
 
 const field = 'rounded-full border border-cocoa/30 bg-white px-4 py-2 text-sm';

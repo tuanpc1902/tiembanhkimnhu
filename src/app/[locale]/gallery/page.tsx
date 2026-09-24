@@ -3,13 +3,15 @@ import { GalleryGrid } from '@/components/GalleryGrid';
 import { listGallery } from '@/lib/content/gallery';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 import { SHOP_NAME } from '@/lib/site';
 import { imageUrl } from '@/lib/uploads/path';
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: makeT(await resolveLocale(params))('gallery.title') };
+  const locale = await resolveLocale(params);
+  return withAlternates(locale, '/gallery', { title: makeT(locale)('gallery.title') });
 }
 
 export default async function GalleryPage({ params }: Props) {

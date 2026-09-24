@@ -9,8 +9,10 @@ import { AddToBasketButton } from '@/components/basket/AddToBasketButton';
 import { getConfig } from '@/lib/config';
 import { getMenuItemDetail, listRelatedMenuItems } from '@/lib/content/menu';
 import { getSettings } from '@/lib/content/settings';
+import { jsonLdString } from '@/lib/json-ld';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 import { absoluteUrl, facebookShareUrl } from '@/lib/share';
 import { formatPrice, localePath } from '@/lib/site';
 import { imageUrl } from '@/lib/uploads/path';
@@ -25,14 +27,14 @@ async function load(params: Props['params']) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { item } = await load(params);
+  const { locale, item } = await load(params);
   if (!item) return {};
   const image = item.images[0] ? imageUrl(item.images[0]) : null;
-  return {
+  return withAlternates(locale, '/menu/' + item.id, {
     title: item.name,
     description: item.description || undefined,
     openGraph: { title: item.name, description: item.description || undefined, images: image ? [image] : undefined },
-  };
+  });
 }
 
 export default async function MenuItemPage({ params }: Props) {
@@ -61,7 +63,7 @@ export default async function MenuItemPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <Link href={`${menuHref}#${item.category.slug}`} className="text-sm text-caramel-dark underline">
         {t('item.back')} · {item.category.name}
       </Link>

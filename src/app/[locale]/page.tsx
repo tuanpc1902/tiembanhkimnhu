@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactButtons } from '@/components/ContactButtons';
 import { MenuCard } from '@/components/MenuCard';
@@ -7,10 +8,18 @@ import { getCategoryTiles, listMenuItems } from '@/lib/content/menu';
 import { listPosts } from '@/lib/content/posts';
 import { getSettings } from '@/lib/content/settings';
 import { parseHighlights, splitLines } from '@/lib/content/text-lines';
+import { getConfig } from '@/lib/config';
+import { jsonLdString } from '@/lib/json-ld';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { localBusinessJsonLd } from '@/lib/seo';
+import { withAlternates } from '@/lib/seo-meta';
 import { formatDate, localePath, SHOP_NAME } from '@/lib/site';
 import { imageUrl } from '@/lib/uploads/path';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return withAlternates(await resolveLocale(params), '');
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await resolveLocale(params);
@@ -24,8 +33,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const partners = splitLines(s.deliveryPartners);
   const menuHref = localePath(locale, '/menu');
 
+  const jsonLd = localBusinessJsonLd(getConfig().siteUrl, locale, SHOP_NAME, s);
+
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <section className="bg-butter/60">
         <div className={`mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 md:py-24 ${s.heroImage ? 'md:grid-cols-2' : ''}`}>
           <div>

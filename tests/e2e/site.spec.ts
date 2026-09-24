@@ -533,6 +533,23 @@ test('the contact form answers in English and drops honeypot submissions silentl
   await expect(page.getByText('Ann', { exact: true })).toHaveCount(0);
 });
 
+test('public pages declare canonical and language alternates, and the home page describes the shop for search engines', async ({ page, request }) => {
+  await page.goto('/en/menu');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/menu$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="vi"]')).toHaveAttribute('href', /\/vi\/menu$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', /\/vi\/menu$/);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Tiệm Bánh Kim Như');
+
+  await page.goto('/vi');
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').first().innerText());
+  expect(ld).toMatchObject({ '@type': 'Bakery', name: 'Tiệm Bánh Kim Như', telephone: '0344777818' });
+
+  const xml = await (await request.get('/sitemap.xml')).text();
+  expect(xml).toMatch(/<loc>[^<]*\/vi\/menu\/\d+<\/loc>/);
+  expect(xml).toContain('hreflang="en"');
+  expect(xml).not.toContain('/basket');
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

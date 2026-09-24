@@ -9,6 +9,7 @@ import { LEGACY_POST_SLUGS } from '@/lib/legacy-urls';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { renderMarkdown } from '@/lib/markdown';
+import { withAlternates } from '@/lib/seo-meta';
 import { absoluteUrl, facebookShareUrl } from '@/lib/share';
 import { formatDate, localePath } from '@/lib/site';
 import { imageUrl } from '@/lib/uploads/path';
@@ -19,7 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: raw, slug } = await params;
   const locale = await resolveLocale(Promise.resolve({ locale: raw }));
   const post = getPostBySlug(locale, slug);
-  return post ? { title: post.title, description: post.excerpt || undefined } : {};
+  if (!post) return {};
+  const image = post.coverImage ? imageUrl(post.coverImage) : null;
+  return withAlternates(locale, '/news/' + slug, {
+    title: post.title,
+    description: post.excerpt || undefined,
+    openGraph: { type: 'article', title: post.title, description: post.excerpt || undefined, images: image ? [image] : undefined },
+  });
 }
 
 export default async function PostPage({ params }: Props) {
