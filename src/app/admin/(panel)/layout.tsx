@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AdminMobileNav } from '@/components/admin/AdminMobileNav';
 import { logoutAction } from '../login/actions';
 import { requireAdmin } from '@/lib/auth/guard';
 
@@ -19,21 +20,25 @@ const NAV = [
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
+  const links = (
+    <>
+      {NAV.map(([href, label]) => (
+        <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-butter">
+          {label}
+        </Link>
+      ))}
+      <Link href="/vi" target="_blank" className="rounded-lg px-3 py-2 text-sm text-caramel-dark underline">
+        Xem website ↗
+      </Link>
+    </>
+  );
   return (
     <div className="min-h-screen md:flex">
-      <aside className="border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:border-b-0 md:border-r">
+      <aside className="border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
         <p className="font-serif text-lg font-bold">Quản trị</p>
         <p className="mb-4 truncate text-xs text-cocoa/60">{admin.email}</p>
-        <nav className="flex flex-wrap gap-1 md:flex-col">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-butter">
-              {label}
-            </Link>
-          ))}
-          <Link href="/vi" target="_blank" className="rounded-lg px-3 py-2 text-sm text-caramel-dark underline">
-            Xem website ↗
-          </Link>
-        </nav>
+        <nav className="hidden flex-col gap-1 md:flex">{links}</nav>
+        <AdminMobileNav>{links}</AdminMobileNav>
         <form action={logoutAction} className="mt-4">
           <button className="rounded-lg border border-cocoa/30 px-3 py-2 text-sm hover:bg-butter">Đăng xuất</button>
         </form>

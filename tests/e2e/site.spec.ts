@@ -200,6 +200,36 @@ test('a validation error keeps everything the admin typed', async ({ page }) => 
   await expect(page.getByLabel('Tóm tắt', { exact: true })).toHaveValue('Tóm tắt của tôi');
 });
 
+test('admin pages with drag-and-drop lists load without console errors (no hydration mismatch)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 160));
+  });
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
+  await login(page);
+  for (const p of ['/admin/menu', '/admin/categories', '/admin/gallery']) {
+    await page.goto(p);
+    await page.waitForTimeout(600);
+  }
+  expect(errors).toEqual([]);
+});
+
+test.describe('phone width (admin)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the admin navigation collapses into one menu that closes after choosing a page', async ({ page }) => {
+    await login(page);
+    await page.goto('/admin');
+    const toggle = page.getByText('Menu quản trị');
+    await expect(toggle).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Danh mục', exact: true })).toBeHidden();
+    await toggle.click();
+    await page.getByRole('link', { name: 'Danh mục', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/categories$/);
+    await expect(page.locator('details[open]')).toHaveCount(0);
+  });
+});
+
 test.describe('phone width', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

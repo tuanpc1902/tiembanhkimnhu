@@ -47,6 +47,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         <SortableList
           key={tree.map((c) => c.id).join(',')}
           onReorder={reorderCategoriesAction}
+          alignHandle="top" // parent rows are tall (they contain their children): keep the handle next to the title
           items={tree.map((c) => ({
             id: c.id,
             content: (
