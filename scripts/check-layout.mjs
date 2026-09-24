@@ -4,7 +4,7 @@
 import { chromium } from '@playwright/test';
 
 const base = (process.argv[2] ?? 'http://localhost:3457').replace(/\/$/, '');
-const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1536];
+const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1366, 1439, 1440, 1536, 1920];
 
 async function discover(page) {
   // Real content: a few item and post addresses taken from the site's own listings.
@@ -45,6 +45,24 @@ function audit() {
         p = p.parentElement;
       }
       if (!clipped) offenders.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(/\s+/).slice(0, 3).join('.') : ''} right=${Math.round(r.right)}`);
+    }
+  }
+  // Header pieces (logo, nav, controls) must not sit on top of each other, and nav links must stay inside the nav.
+  const bar = document.querySelector("header > div");
+  if (bar) {
+    const parts = [...bar.children].map((c) => ({ c, r: c.getBoundingClientRect() })).filter(({ r }) => r.width > 0);
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) {
+        const a = parts[i].r, b = parts[j].r;
+        if (a.right > b.left + 1 && b.right > a.left + 1) offenders.push("header: " + parts[i].c.tagName.toLowerCase() + " overlaps " + parts[j].c.tagName.toLowerCase());
+      }
+    }
+    for (const nav of bar.querySelectorAll("nav")) {
+      const n = nav.getBoundingClientRect();
+      for (const a of nav.querySelectorAll("a")) {
+        const r = a.getBoundingClientRect();
+        if (n.width > 0 && (r.right > n.right + 1 || r.left < n.left - 1)) offenders.push("header: nav link sticks out of its nav");
+      }
     }
   }
   return { vw, doc, offenders: offenders.slice(0, 4) };

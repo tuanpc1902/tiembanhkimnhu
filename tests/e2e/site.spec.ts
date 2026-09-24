@@ -656,11 +656,19 @@ test('no public or admin page is wider than the screen at phone, tablet and lapt
     '/admin', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
     '/admin/pages', '/admin/pages/returns', '/admin/settings', '/admin/translate', '/admin/translations', '/admin/account',
   ];
-  for (const width of [320, 390, 820, 1024, 1440]) {
+  for (const width of [320, 390, 820, 1024, 1280, 1439, 1440, 1600]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of paths) {
       await page.goto(path);
       expect(await fits(), `${path} at ${width}px`).toBe(true);
+      if (!path.startsWith('/admin')) {
+        // header pieces side by side, never on top of each other
+        const overlaps = await page.evaluate(() => {
+          const parts = [...document.querySelectorAll('header > div > *')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+          return parts.some((a, i) => parts.slice(i + 1).some((b) => a.right > b.left + 1 && b.right > a.left + 1));
+        });
+        expect(overlaps, `header overlaps at ${path} ${width}px`).toBe(false);
+      }
     }
   }
 });
