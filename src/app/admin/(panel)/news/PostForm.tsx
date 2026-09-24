@@ -11,6 +11,8 @@ export type PostFormModel = {
   id: number;
   coverImage: string | null;
   status: 'draft' | 'published';
+  /** Value for the datetime-local field (Vietnam time), empty when the post has no date yet. */
+  publishedAt?: string;
   text: { vi: { title: string; excerpt: string; body: string }; en: { title: string; excerpt: string; body: string } };
 };
 
@@ -19,6 +21,13 @@ export function PostForm({ post }: { post?: PostFormModel }) {
     <AdminForm action={savePostAction} className={`${cardCls} max-w-3xl space-y-5`}>
       {post && <input type="hidden" name="id" value={post.id} />}
       <Select label="Trạng thái" name="status" defaultValue={post?.status ?? 'draft'} options={[{ value: 'draft', label: 'Bản nháp (chưa hiển thị)' }, { value: 'published', label: 'Đã đăng' }]} />
+      <Field
+        label="Ngày giờ đăng (giờ Việt Nam)"
+        name="publishedAt"
+        type="datetime-local"
+        defaultValue={post?.publishedAt ?? ''}
+        hint="Chỉ áp dụng khi chọn Đã đăng. Để trống: đăng ngay khi lưu. Chọn thời điểm trong tương lai để hẹn giờ; bài sẽ tự hiện đúng lúc đó."
+      />
       <div>
         <Field label="Ảnh bìa" name="image" type="file" hint="JPG, PNG, WebP hoặc GIF, tối đa 10 MB." />
         {post?.coverImage && (

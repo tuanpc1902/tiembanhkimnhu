@@ -550,6 +550,41 @@ test('public pages declare canonical and language alternates, and the home page 
   expect(xml).not.toContain('/basket');
 });
 
+test('a post can be scheduled, previewed while hidden, and appears once its time has come', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/news/new');
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Bài hẹn giờ e2e');
+  await page.getByLabel('Nội dung', { exact: true }).fill('Nội dung **bí mật** đến giờ mới hiện.');
+  await page.getByLabel('Trạng thái').selectOption('published');
+  await page.getByLabel(/Ngày giờ đăng/).fill('2099-01-02T09:00');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/news\?saved=1$/);
+  await expect(page.getByText('Hẹn giờ', { exact: true })).toBeVisible();
+
+  await page.goto('/vi/news');
+  await expect(page.getByText('Bài hẹn giờ e2e')).toHaveCount(0); // hidden from visitors
+
+  await page.goto('/admin/news');
+  await page.getByRole('link', { name: 'Bài hẹn giờ e2e' }).click();
+  const [preview] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: /Xem trước/ }).click()]);
+  await expect(preview.getByText('Đã hẹn giờ')).toBeVisible();
+  await expect(preview.getByRole('heading', { name: 'Bài hẹn giờ e2e', level: 1 })).toBeVisible();
+  await expect(preview.locator('strong', { hasText: 'bí mật' })).toBeVisible();
+  await preview.close();
+
+  await page.getByLabel(/Ngày giờ đăng/).fill('2020-01-02T09:00'); // now in the past: live
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/news\?saved=1$/);
+  await page.goto('/vi/news');
+  await expect(page.getByText('Bài hẹn giờ e2e')).toBeVisible();
+});
+
+test('the preview of a post is closed to visitors', async ({ request }) => {
+  const res = await request.get('/admin/news/1/preview', { maxRedirects: 0 });
+  expect([301, 302, 303, 307, 308]).toContain(res.status());
+  expect(res.headers()['location']).toContain('/admin/login');
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

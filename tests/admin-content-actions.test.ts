@@ -122,6 +122,31 @@ describe('news actions', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 
+  it('schedules a post for a future Vietnam-time date: saved, but not public until then', async () => {
+    const future = new Date(Date.now() + 3 * 86_400_000 + 3_600_000);
+    const value = new Date(future.getTime() + 7 * 3_600_000).toISOString().slice(0, 16); // what the datetime-local field holds
+    await expect(savePostAction(undefined, form({ ...base, status: 'published', publishedAt: value }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(listPosts('vi', { publishedOnly: true })).toHaveLength(0);
+    const [post] = listPosts('vi', {});
+    expect(post.publishedAt).toBe(Date.parse(value + ':00.000Z') - 7 * 3_600_000);
+    expect(listPosts('vi', { publishedOnly: true }, post.publishedAt! + 1000)).toHaveLength(1);
+  });
+
+  it('back-dates a post and keeps the chosen date on later saves; a blank date keeps the saved one', async () => {
+    await expect(savePostAction(undefined, form({ ...base, status: 'published', publishedAt: '2024-05-06T08:00' }))).rejects.toThrow('NEXT_REDIRECT');
+    const [post] = listPosts('vi', { publishedOnly: true });
+    expect(post.publishedAt).toBe(Date.UTC(2024, 4, 6, 1, 0));
+    await expect(savePostAction(undefined, form({ ...base, id: String(post.id), status: 'published', publishedAt: '' }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(listPosts('vi', { publishedOnly: true })[0].publishedAt).toBe(post.publishedAt);
+  });
+
+  it('rejects a malformed date without saving or leaving the cover behind', async () => {
+    const r = await savePostAction(undefined, form({ ...base, status: 'published', publishedAt: 'ngày mai', image: await pngFile('#f00') }));
+    expect(r).toHaveProperty('error');
+    expect(listPosts('vi', {})).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('deletes a post and its cover', async () => {
     await expect(savePostAction(undefined, form({ ...base, status: 'published', image: await pngFile('#f00') }))).rejects.toThrow('NEXT_REDIRECT');
     const [post] = listPosts('vi', {});
