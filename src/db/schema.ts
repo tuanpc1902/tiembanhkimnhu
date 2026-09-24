@@ -136,3 +136,15 @@ export const menuItemImages = sqliteTable('menu_item_images', {
   image: text('image').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
+
+/** Messages sent through the public contact form. */
+export const contactMessages = sqliteTable('contact_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  phone: text('phone').notNull().default(''),
+  email: text('email').notNull().default(''),
+  message: text('message').notNull(),
+  locale: text('locale').notNull().default('vi'),
+  createdAt: integer('created_at').notNull(),
+  isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
+});

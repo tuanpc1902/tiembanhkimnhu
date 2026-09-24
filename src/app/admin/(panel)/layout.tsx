@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AdminMobileNav } from '@/components/admin/AdminMobileNav';
 import { logoutAction } from '../login/actions';
 import { requireAdmin } from '@/lib/auth/guard';
+import { countUnreadMessages } from '@/lib/content/messages';
 
 const NAV = [
   ['/admin', 'Tổng quan'],
@@ -9,6 +10,7 @@ const NAV = [
   ['/admin/categories', 'Danh mục'],
   ['/admin/gallery', 'Thư viện ảnh'],
   ['/admin/news', 'Tin tức'],
+  ['/admin/messages', 'Tin nhắn liên hệ'],
   ['/admin/pages', 'Trang nội dung'],
   ['/admin/settings', 'Thông tin tiệm'],
   ['/admin/translate', 'Dịch món sang tiếng Anh'],
@@ -18,11 +20,15 @@ const NAV = [
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
+  const unread = countUnreadMessages();
   const links = (
     <>
       {NAV.map(([href, label]) => (
         <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-butter">
           {label}
+          {href === '/admin/messages' && unread > 0 && (
+            <span className="ml-2 rounded-full bg-caramel-dark px-2 py-0.5 text-xs font-bold text-white">{unread}</span>
+          )}
         </Link>
       ))}
       <Link href="/vi" target="_blank" className="rounded-lg px-3 py-2 text-sm text-caramel-dark underline">

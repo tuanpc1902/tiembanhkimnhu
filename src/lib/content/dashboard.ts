@@ -2,6 +2,8 @@ import { asc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { categories, galleryImages, menuItemTranslations, menuItems, posts } from '@/db/schema';
 
+import { countUnreadMessages } from './messages';
+
 const LIST_LIMIT = 8;
 
 export type Dashboard = {
@@ -9,6 +11,7 @@ export type Dashboard = {
   posts: { published: number; drafts: number };
   galleryImages: number;
   categories: number;
+  unreadMessages: number;
   itemsWithoutEnglish: Array<{ id: number; name: string }>;
   itemsWithoutPhoto: Array<{ id: number; name: string }>;
 };
@@ -39,6 +42,7 @@ export function getDashboard(): Dashboard {
     },
     galleryImages: db.select({ id: galleryImages.id }).from(galleryImages).all().length,
     categories: db.select({ id: categories.id }).from(categories).all().length,
+    unreadMessages: countUnreadMessages(),
     itemsWithoutEnglish: withoutEnglish.slice(0, LIST_LIMIT).map(label),
     itemsWithoutPhoto: withoutPhoto.slice(0, LIST_LIMIT).map(label),
   };

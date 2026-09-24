@@ -5,6 +5,7 @@ import { saveMenuItem } from '@/lib/content/menu';
 import { savePost } from '@/lib/content/posts';
 import { addGalleryImage } from '@/lib/content/gallery';
 import { getDashboard } from '@/lib/content/dashboard';
+import { markMessageRead, saveMessage } from '@/lib/content/messages';
 
 let cat: number;
 
@@ -24,10 +25,20 @@ beforeEach(() => {
 });
 
 describe('getDashboard', () => {
+  it('counts unread contact messages', () => {
+    const msg = { name: 'Lan', phone: '0344777818', email: '', message: 'Cho mình hỏi giá bánh', locale: 'vi' };
+    const a = saveMessage(msg);
+    saveMessage(msg);
+    expect(getDashboard().unreadMessages).toBe(2);
+    markMessageRead(a, true);
+    expect(getDashboard().unreadMessages).toBe(1);
+  });
+
   it('is all zeros on an empty database', () => {
     const d = getDashboard();
     expect(d.menu).toEqual({ total: 0, unavailable: 0, featured: 0, withoutPhoto: 0, withoutEnglish: 0 });
     expect(d.posts).toEqual({ published: 0, drafts: 0 });
+    expect(d.unreadMessages).toBe(0);
     expect(d.galleryImages).toBe(0);
     expect(d.categories).toBe(1);
     expect(d.itemsWithoutEnglish).toEqual([]);

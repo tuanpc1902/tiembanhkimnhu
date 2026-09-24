@@ -494,6 +494,45 @@ test('a corrupted basket in localStorage is ignored instead of breaking the page
   await page.evaluate(() => localStorage.clear());
 });
 
+test('a visitor can message the shop and the admin reads and clears it in the inbox', async ({ page }) => {
+  await page.goto('/vi/contact');
+  await page.getByLabel('Tên của bạn').fill('Chị Lan e2e');
+  await page.getByLabel('Nội dung').fill('Mình muốn đặt bánh kem cho bé.');
+  await page.getByRole('button', { name: 'Gửi tin nhắn' }).click();
+  await expect(page.locator('form p[role="alert"]')).toContainText('số điện thoại hoặc email'); // neither given yet
+  await page.getByLabel('Số điện thoại').fill('0912 345 678');
+  await page.getByRole('button', { name: 'Gửi tin nhắn' }).click();
+  await expect(page.locator('form p[role="status"]')).toContainText('Cảm ơn bạn!');
+  await expect(page.getByLabel('Tên của bạn')).toHaveValue(''); // form cleared after sending
+
+  await login(page);
+  await page.goto('/admin/messages');
+  await expect(page.getByText('Chị Lan e2e')).toBeVisible();
+  await expect(page.getByText('Mới', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '0912 345 678' })).toHaveAttribute('href', 'tel:0912345678');
+  await page.getByRole('button', { name: 'Đánh dấu đã đọc' }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu chưa đọc' })).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Xoá', exact: true }).click();
+  await expect(page.getByText('Chưa có tin nhắn nào.')).toBeVisible();
+});
+
+test('the contact form answers in English and drops honeypot submissions silently', async ({ page }) => {
+  await page.goto('/en/contact');
+  await page.getByLabel('Your name').fill('Ann');
+  await page.getByLabel('Message').fill('Hi, do you deliver to Trang Bang?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('form p[role="alert"]')).toContainText('phone number or an email');
+  // A bot fills the hidden field: it is told "thank you" but nothing is stored.
+  await page.locator('input[name="website"]').evaluate((el) => ((el as HTMLInputElement).value = 'http://spam.example'));
+  await page.getByLabel('Email').fill('ann@example.com');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('form p[role="status"]')).toContainText('Thank you');
+  await login(page);
+  await page.goto('/admin/messages');
+  await expect(page.getByText('Ann', { exact: true })).toHaveCount(0);
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
