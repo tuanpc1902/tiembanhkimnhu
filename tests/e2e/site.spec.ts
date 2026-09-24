@@ -58,6 +58,21 @@ test('the CSS diagnostics page checks every key utility and passes in a modern b
     await expect(report).toContainText(`OK    ${cls}`);
   }
   await expect(report).not.toContainText('LỖI');
+  // where the stylesheet came from: identical to what the server sends, and no service worker in between
+  await expect(report).toContainText('KHỚP với máy chủ');
+  await expect(report).toContainText('Service worker: không có');
+  await expect(report).toContainText('Trang nằm trong khung (iframe): không');
+});
+
+test('the diagnostics page tells when the stylesheet differs from what the server sends', async ({ page }) => {
+  // Simulate a proxy / service worker / extension that serves a cut-down stylesheet for the same URL.
+  await page.route('**/_next/static/**/*.css', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).slice(0, 4000) });
+  });
+  await page.goto('/admin/diag');
+  await page.getByRole('button', { name: 'Chạy kiểm tra' }).click();
+  await expect(page.getByTestId('diag-report')).toContainText('LỆCH so với máy chủ');
 });
 
 test('admin pages use a real sans-serif font stack, not the browser fallback', async ({ page }) => {
