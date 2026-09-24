@@ -5,7 +5,8 @@ import { guarded, revalidateSite, type ActionState } from '@/lib/admin/action-he
 import { fileBytes, optionalInt, str, translations } from '@/lib/admin/form';
 import { requireAdmin } from '@/lib/auth/guard';
 import { deletePost, getPostForEdit, savePost } from '@/lib/content/posts';
-import { deleteImage, saveImage } from '@/lib/uploads/process';
+import { saveImage } from '@/lib/uploads/process';
+import { releaseImage } from '@/lib/uploads/release';
 
 export async function savePostAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -27,10 +28,10 @@ export async function savePostAction(_prev: ActionState, fd: FormData): Promise<
         text: translations(fd, ['title', 'excerpt', 'body'] as const),
       });
     } catch (e) {
-      await deleteImage(newCover);
+      await releaseImage(newCover);
       throw e;
     }
-    if (existingCover && existingCover !== coverImage) await deleteImage(existingCover);
+    if (existingCover && existingCover !== coverImage) await releaseImage(existingCover);
     revalidateSite();
     redirect('/admin/news');
   });
@@ -39,7 +40,7 @@ export async function savePostAction(_prev: ActionState, fd: FormData): Promise<
 export async function deletePostAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const id = optionalInt(fd, 'id');
-  if (id !== null) await deleteImage(deletePost(id));
+  if (id !== null) await releaseImage(deletePost(id));
   revalidateSite();
   redirect('/admin/news');
 }

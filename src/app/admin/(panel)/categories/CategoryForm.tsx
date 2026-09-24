@@ -1,9 +1,8 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Check, Field, Select } from '@/components/admin/fields';
 import { cardCls } from '@/components/admin/styles';
-import { FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
+import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import { saveCategoryAction } from './actions';
 
 export type CategoryFormModel = {
@@ -15,9 +14,8 @@ export type CategoryFormModel = {
 };
 
 export function CategoryForm({ category, parents }: { category?: CategoryFormModel; parents: Array<{ id: number; label: string }> }) {
-  const [state, action] = useActionState(saveCategoryAction, undefined);
   return (
-    <form action={action} key={category?.id ?? 'new'} className={`${cardCls} space-y-4`}>
+    <AdminForm action={saveCategoryAction} key={category?.id ?? 'new'} className={`${cardCls} space-y-4`}>
       <h2 className="text-xl font-bold">{category ? 'Sửa danh mục' : 'Thêm danh mục'}</h2>
       {category && <input type="hidden" name="id" value={category.id} />}
       <LocaleTabs
@@ -27,8 +25,8 @@ export function CategoryForm({ category, parents }: { category?: CategoryFormMod
       <Select label="Danh mục cha" name="parentId" defaultValue={category?.parentId ?? ''} options={[{ value: '', label: '— Không có (cấp cao nhất) —' }, ...parents.map((p) => ({ value: p.id, label: p.label }))]} />
       <Check label="Danh mục theo mùa (ví dụ Trung Thu)" name="isSeasonal" defaultChecked={category?.isSeasonal ?? false} />
       <Check label="Đang hiển thị" name="isActive" defaultChecked={category?.isActive ?? true} />
-      <FormMessage state={state} />
+      <FormMessage />
       <SubmitButton>Lưu</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }

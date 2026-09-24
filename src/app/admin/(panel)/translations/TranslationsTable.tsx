@@ -1,21 +1,20 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { FormMessage, SubmitButton } from '@/components/admin/ui';
+import { useState } from 'react';
+import { AdminForm, FormMessage, SubmitButton } from '@/components/admin/ui';
 import { inputCls } from '@/components/admin/styles';
 import { foldText } from '@/lib/slug';
 import type { StringRow } from '@/lib/i18n/ui-strings';
 import { saveTranslationsAction } from './actions';
 
 export function TranslationsTable({ rows }: { rows: StringRow[] }) {
-  const [state, action] = useActionState(saveTranslationsAction, undefined);
   const [q, setQ] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
   const needle = foldText(q);
   const missingCount = rows.filter((r) => r.enMissing).length;
 
   return (
-    <form action={action} className="space-y-4">
+    <AdminForm action={saveTranslationsAction} className="space-y-4">
       <div className="flex flex-wrap items-center gap-4">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm khoá hoặc nội dung…" aria-label="Tìm bản dịch" className={`${inputCls} max-w-xs`} />
         <label className="flex items-center gap-2 text-sm">
@@ -23,7 +22,7 @@ export function TranslationsTable({ rows }: { rows: StringRow[] }) {
           Chỉ hiện khoá thiếu tiếng Anh ({missingCount})
         </label>
       </div>
-      <FormMessage state={state} />
+      <FormMessage />
       <div className="overflow-x-auto rounded-xl border border-cocoa/10 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-butter/60 text-left">
@@ -63,6 +62,6 @@ export function TranslationsTable({ rows }: { rows: StringRow[] }) {
         </div>
       </fieldset>
       <SubmitButton>Lưu bản dịch</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }

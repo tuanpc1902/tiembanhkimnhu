@@ -4,11 +4,17 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getConfig } from '@/lib/config';
 import { resolveUploadPath } from './path';
-import { assertValidImage } from './validate';
+import { UploadError, assertValidImage } from './validate';
 
 export async function saveImage(input: Uint8Array, opts: { uploadsDir?: string; now?: Date } = {}): Promise<string> {
   assertValidImage(input);
-  const out = await sharp(input).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  let out: Buffer;
+  try {
+    out = await sharp(input).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  } catch {
+    // Passed the magic-byte check but cannot be decoded (truncated or corrupt file).
+    throw new UploadError('Ảnh bị hỏng hoặc không đọc được.');
+  }
   const hash = crypto.createHash('sha1').update(out).digest('hex').slice(0, 16);
   const now = opts.now ?? new Date();
   const rel = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${hash}.webp`;

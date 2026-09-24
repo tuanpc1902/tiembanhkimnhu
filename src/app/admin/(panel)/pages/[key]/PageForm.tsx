@@ -1,18 +1,16 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Field } from '@/components/admin/fields';
 import { MarkdownEditor } from '@/components/admin/MarkdownEditor';
 import { cardCls } from '@/components/admin/styles';
-import { FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
+import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import { savePageAction } from './actions';
 
 type Text = { vi: { title: string; body: string }; en: { title: string; body: string } };
 
 export function PageForm({ pageKey, text }: { pageKey: string; text: Text }) {
-  const [state, action] = useActionState(savePageAction, undefined);
   return (
-    <form action={action} className={`${cardCls} max-w-3xl space-y-5`}>
+    <AdminForm action={savePageAction} className={`${cardCls} max-w-3xl space-y-5`}>
       <input type="hidden" name="key" value={pageKey} />
       <LocaleTabs
         vi={
@@ -28,8 +26,8 @@ export function PageForm({ pageKey, text }: { pageKey: string; text: Text }) {
           </>
         }
       />
-      <FormMessage state={state} />
+      <FormMessage />
       <SubmitButton>Lưu</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }

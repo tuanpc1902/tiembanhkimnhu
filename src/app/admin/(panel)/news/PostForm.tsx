@@ -1,11 +1,10 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-import { useActionState } from 'react';
 import { Check, Field, Select } from '@/components/admin/fields';
 import { MarkdownEditor } from '@/components/admin/MarkdownEditor';
 import { cardCls } from '@/components/admin/styles';
-import { FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
+import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import { savePostAction } from './actions';
 
 export type PostFormModel = {
@@ -16,9 +15,8 @@ export type PostFormModel = {
 };
 
 export function PostForm({ post }: { post?: PostFormModel }) {
-  const [state, action] = useActionState(savePostAction, undefined);
   return (
-    <form action={action} className={`${cardCls} max-w-3xl space-y-5`}>
+    <AdminForm action={savePostAction} className={`${cardCls} max-w-3xl space-y-5`}>
       {post && <input type="hidden" name="id" value={post.id} />}
       <Select label="Trạng thái" name="status" defaultValue={post?.status ?? 'draft'} options={[{ value: 'draft', label: 'Bản nháp (chưa hiển thị)' }, { value: 'published', label: 'Đã đăng' }]} />
       <div>
@@ -46,8 +44,8 @@ export function PostForm({ post }: { post?: PostFormModel }) {
           </>
         }
       />
-      <FormMessage state={state} />
+      <FormMessage />
       <SubmitButton>Lưu</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }

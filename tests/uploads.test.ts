@@ -51,6 +51,14 @@ describe('saveImage', () => {
     expect(imageUrl(rel)).toBe(`/uploads/${rel}`);
   });
 
+  it('reports an undecodable image (valid magic bytes) as an UploadError, not a crash', async () => {
+    const broken = new Uint8Array([0xff, 0xd8, 0xff, ...Buffer.from('<html>not a jpeg</html>')]);
+    const truncated = png.subarray(0, 40);
+    await expect(saveImage(broken)).rejects.toThrow(UploadError);
+    await expect(saveImage(truncated)).rejects.toThrow(UploadError);
+    await expect(saveImage(broken)).rejects.toThrow(/hỏng|đọc/);
+  });
+
   it('writes nothing when validation fails', async () => {
     const before = await fs.readdir(dir);
     await expect(saveImage(Buffer.from('<svg/>'))).rejects.toThrow(UploadError);

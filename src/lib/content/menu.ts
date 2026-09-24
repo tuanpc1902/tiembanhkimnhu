@@ -80,9 +80,14 @@ function loadLocalized(locale: Locale): LocalizedMenuItem[] {
 
 export function listMenuItems(
   locale: Locale,
-  opts: { categoryId?: number; featuredOnly?: boolean; includeUnavailable?: boolean; limit?: number } = {},
+  opts: { categoryId?: number; featuredOnly?: boolean; includeUnavailable?: boolean; includeHiddenCategories?: boolean; limit?: number } = {},
 ): LocalizedMenuItem[] {
   let items = loadLocalized(locale);
+  if (!opts.includeHiddenCategories) {
+    // Items of a hidden category, or of a child of a hidden parent, must not show up publicly.
+    const visible = new Set(flattenCategoryTree(listCategoryTree(locale)).map((c) => c.id));
+    items = items.filter((i) => visible.has(i.categoryId));
+  }
   if (opts.categoryId !== undefined) items = items.filter((i) => i.categoryId === opts.categoryId);
   if (opts.featuredOnly) items = items.filter((i) => i.isFeatured);
   if (!opts.includeUnavailable) items = items.filter((i) => i.isAvailable);

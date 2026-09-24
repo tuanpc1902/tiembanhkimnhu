@@ -6,7 +6,8 @@ import { bool, fileBytes, money, optionalInt, parseIds, translations } from '@/l
 import { requireAdmin } from '@/lib/auth/guard';
 import { ValidationError } from '@/lib/content/translations';
 import { deleteMenuItem, getMenuItemForEdit, reorderMenuItems, saveMenuItem } from '@/lib/content/menu';
-import { deleteImage, saveImage } from '@/lib/uploads/process';
+import { saveImage } from '@/lib/uploads/process';
+import { releaseImage } from '@/lib/uploads/release';
 
 export async function saveMenuItemAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -35,10 +36,10 @@ export async function saveMenuItemAction(_prev: ActionState, fd: FormData): Prom
         text: translations(fd, ['name', 'description'] as const),
       });
     } catch (e) {
-      await deleteImage(newImage);
+      await releaseImage(newImage);
       throw e;
     }
-    if (existingImage && existingImage !== image) await deleteImage(existingImage);
+    if (existingImage && existingImage !== image) await releaseImage(existingImage);
     revalidateSite();
     redirect('/admin/menu');
   });
@@ -47,7 +48,7 @@ export async function saveMenuItemAction(_prev: ActionState, fd: FormData): Prom
 export async function deleteMenuItemAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const id = optionalInt(fd, 'id');
-  if (id !== null) await deleteImage(deleteMenuItem(id));
+  if (id !== null) await releaseImage(deleteMenuItem(id));
   revalidateSite();
   redirect('/admin/menu');
 }

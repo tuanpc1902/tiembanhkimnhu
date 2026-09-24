@@ -60,6 +60,28 @@ describe('gallery actions', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 
+  it('keeps a photo that a post cover still uses when the gallery entry is deleted', async () => {
+    await uploadGalleryAction(undefined, form({ files: [await pngFile('#f00')] }));
+    const [g] = listGallery('vi');
+    await expect(
+      savePostAction(undefined, form({ title_vi: 'Bài', status: 'published', image: await pngFile('#f00') })),
+    ).rejects.toThrow('NEXT_REDIRECT');
+    expect(uploadedFiles()).toHaveLength(1); // same photo => one shared file
+    await deleteGalleryImageAction(form({ id: String(g.id) }));
+    expect(uploadedFiles()).toHaveLength(1);
+    const [post] = listPosts('vi', {});
+    await expect(deletePostAction(form({ id: String(post.id) }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(uploadedFiles()).toHaveLength(0); // last reference gone
+  });
+
+  it('adds nothing when a file has valid magic bytes but cannot be decoded', async () => {
+    const corrupt = new File([new Uint8Array([0xff, 0xd8, 0xff, ...Buffer.from('<html>not a jpeg</html>')])], 'broken.jpg', { type: 'image/jpeg' });
+    const r = await uploadGalleryAction(undefined, form({ files: [await pngFile('#f00'), corrupt] }));
+    expect(r).toHaveProperty('error');
+    expect(listGallery('vi')).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('asks for at least one file', async () => {
     expect(await uploadGalleryAction(undefined, form({}))).toHaveProperty('error');
   });

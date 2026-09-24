@@ -53,6 +53,18 @@ describe('menu items', () => {
     expect(listMenuItems('vi', { limit: 1 })).toHaveLength(1);
   });
 
+  it('does not list items of hidden categories (or of children of hidden parents) unless asked', () => {
+    saveMenuItem(item({ vi: 'Nổi bật', isFeatured: true, categoryId: catB }));
+    expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['Nổi bật']);
+
+    saveCategory({ id: catA, parentId: null, isSeasonal: false, isActive: false, name: { vi: { name: 'Bánh kem' }, en: { name: 'Cakes' } } });
+    expect(listMenuItems('vi', { featuredOnly: true })).toEqual([]);
+    expect(listMenuItems('vi', { featuredOnly: true, includeHiddenCategories: true }).map((i) => i.name)).toEqual(['Nổi bật']);
+
+    saveCategory({ id: catA, parentId: null, isSeasonal: false, isActive: true, name: { vi: { name: 'Bánh kem' }, en: { name: 'Cakes' } } });
+    expect(listMenuItems('vi', { featuredOnly: true }).map((i) => i.name)).toEqual(['Nổi bật']);
+  });
+
   it('groups items into sections titled with the category path, skipping empty categories', () => {
     saveMenuItem(item({ vi: 'Tiramisu', categoryId: catA }));
     saveMenuItem(item({ vi: 'Bento hoa', categoryId: catB }));

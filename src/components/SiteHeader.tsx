@@ -3,6 +3,7 @@ import type { Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { localePath, SHOP_NAME } from '@/lib/site';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { MobileNav } from './MobileNav';
 
 const LINKS = [
   ['', 'nav.home'],
@@ -31,12 +32,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <nav className="hidden items-center gap-1 lg:flex">{nav}</nav>
         <div className="flex items-center gap-2">
           <LanguageSwitcher locale={locale} />
-          <details className="relative lg:hidden">
-            <summary aria-label={t('nav.open')} className="cursor-pointer list-none rounded-full border border-cocoa/20 px-3 py-1.5 text-sm">
-              ☰
-            </summary>
-            <nav className="absolute right-0 mt-2 flex w-56 flex-col rounded-xl border border-cocoa/10 bg-cream p-2 shadow-lg">{nav}</nav>
-          </details>
+          <MobileNav label={t('nav.open')}>{nav}</MobileNav>
         </div>
       </div>
     </header>

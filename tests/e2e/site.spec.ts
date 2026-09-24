@@ -102,7 +102,32 @@ test('a published news post is public and a draft is not', async ({ page }) => {
   await expect(page.getByText('Bản nháp e2e')).toHaveCount(0);
 });
 
+test('a validation error keeps everything the admin typed', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/news/new');
+  await page.getByLabel('Nội dung', { exact: true }).fill('Đoạn văn dài mà tôi không muốn mất');
+  await page.getByLabel('Tóm tắt', { exact: true }).fill('Tóm tắt của tôi');
+  // Vietnamese title deliberately left empty
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('vui lòng nhập')).toBeVisible(); // not role=alert: Next's route announcer shares it
+  await expect(page.getByLabel('Nội dung', { exact: true })).toHaveValue('Đoạn văn dài mà tôi không muốn mất');
+  await expect(page.getByLabel('Tóm tắt', { exact: true })).toHaveValue('Tóm tắt của tôi');
+});
+
 test.describe('phone width', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the mobile menu closes after choosing a link', async ({ page }) => {
+    await page.goto('/vi');
+    await page.getByLabel('Mở menu').click();
+    await expect(page.locator('details[open]')).toHaveCount(1);
+    await page.locator('details nav').getByRole('link', { name: 'Thực đơn' }).click();
+    await expect(page).toHaveURL(/\/vi\/menu$/);
+    await expect(page.locator('details[open]')).toHaveCount(0);
+  });
+});
+
+test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('home has a collapsed menu and no horizontal scrolling', async ({ page }) => {

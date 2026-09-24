@@ -90,6 +90,15 @@ describe('menu actions', () => {
     expect(getMenuItemForEdit(item.id)!.image).toBe(item.image);
   });
 
+  it('does not delete the saved photo when re-selecting the same photo fails validation', async () => {
+    await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
+    const [item] = listMenuItems('vi');
+    const r = await saveMenuItemAction(undefined, form({ ...base(), id: String(item.id), price: 'abc', image: new File([png], 'a.png') }));
+    expect(r).toHaveProperty('error');
+    expect(getMenuItemForEdit(item.id)!.image).toBe(item.image);
+    expect(uploadedFiles()).toHaveLength(1);
+  });
+
   it('deletes an item and its photo', async () => {
     await expect(saveMenuItemAction(undefined, form({ ...base(), image: new File([png], 'a.png') }))).rejects.toThrow('NEXT_REDIRECT');
     const [item] = listMenuItems('vi');

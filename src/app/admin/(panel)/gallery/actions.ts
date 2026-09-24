@@ -5,7 +5,8 @@ import { filesBytes, optionalInt, parseIds, translations } from '@/lib/admin/for
 import { requireAdmin } from '@/lib/auth/guard';
 import { addGalleryImage, deleteGalleryImage, reorderGallery, saveGalleryCaption } from '@/lib/content/gallery';
 import { ValidationError } from '@/lib/content/translations';
-import { deleteImage, saveImage } from '@/lib/uploads/process';
+import { saveImage } from '@/lib/uploads/process';
+import { releaseImage } from '@/lib/uploads/release';
 import { assertValidImage } from '@/lib/uploads/validate';
 
 export async function uploadGalleryAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -13,8 +14,16 @@ export async function uploadGalleryAction(_prev: ActionState, fd: FormData): Pro
   return guarded(async () => {
     const files = await filesBytes(fd, 'files');
     if (files.length === 0) throw new ValidationError('Hãy chọn ít nhất một ảnh.');
-    files.forEach((f) => assertValidImage(f)); // validate the whole batch before writing anything
-    for (const bytes of files) addGalleryImage(await saveImage(bytes));
+    files.forEach((f) => assertValidImage(f)); // cheap checks for the whole batch first
+    // Decode/convert every file before any gallery row exists; if one fails, discard the ones already written.
+    const saved: string[] = [];
+    try {
+      for (const bytes of files) saved.push(await saveImage(bytes));
+    } catch (e) {
+      for (const rel of saved) await releaseImage(rel);
+      throw e;
+    }
+    for (const rel of saved) addGalleryImage(rel);
     revalidateSite();
     return { ok: true, message: `Đã thêm ${files.length} ảnh.` };
   });
@@ -34,7 +43,7 @@ export async function saveCaptionAction(_prev: ActionState, fd: FormData): Promi
 export async function deleteGalleryImageAction(fd: FormData): Promise<void> {
   await requireAdmin();
   const id = optionalInt(fd, 'id');
-  if (id !== null) await deleteImage(deleteGalleryImage(id));
+  if (id !== null) await releaseImage(deleteGalleryImage(id));
   revalidateSite();
 }
 

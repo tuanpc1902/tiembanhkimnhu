@@ -1,10 +1,9 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-import { useActionState } from 'react';
 import { Check, Field, Select } from '@/components/admin/fields';
 import { cardCls } from '@/components/admin/styles';
-import { FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
+import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import { saveMenuItemAction } from './actions';
 
 export type MenuFormItem = {
@@ -18,9 +17,8 @@ export type MenuFormItem = {
 };
 
 export function MenuForm({ categories, item }: { categories: Array<{ id: number; label: string }>; item?: MenuFormItem }) {
-  const [state, action] = useActionState(saveMenuItemAction, undefined);
   return (
-    <form action={action} className={`${cardCls} max-w-2xl space-y-5`}>
+    <AdminForm action={saveMenuItemAction} className={`${cardCls} max-w-2xl space-y-5`}>
       {item && <input type="hidden" name="id" value={item.id} />}
       <Select label="Danh mục" name="categoryId" defaultValue={item?.categoryId ?? ''} options={[{ value: '', label: '— Chọn danh mục —' }, ...categories.map((c) => ({ value: c.id, label: c.label }))]} />
       <Field label="Giá (VND)" name="price" defaultValue={item?.price ?? ''} hint='Nhập 0 để hiển thị "Liên hệ" thay cho giá.' />
@@ -51,8 +49,8 @@ export function MenuForm({ categories, item }: { categories: Array<{ id: number;
           </>
         }
       />
-      <FormMessage state={state} />
+      <FormMessage />
       <SubmitButton>Lưu</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }

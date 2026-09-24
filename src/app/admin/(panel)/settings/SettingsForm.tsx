@@ -1,14 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Check, Field } from '@/components/admin/fields';
 import { cardCls } from '@/components/admin/styles';
-import { FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
+import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/admin/ui';
 import type { SettingsInput } from '@/lib/content/settings';
 import { saveSettingsAction } from './actions';
 
 export function SettingsForm({ values }: { values: SettingsInput }) {
-  const [state, action] = useActionState(saveSettingsAction, undefined);
   const { plain, text } = values;
   const tf = (locale: 'vi' | 'en') => {
     const suffix = locale === 'en' ? ' (English)' : '';
@@ -26,7 +24,7 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
     );
   };
   return (
-    <form action={action} className={`${cardCls} max-w-3xl space-y-5`}>
+    <AdminForm action={saveSettingsAction} className={`${cardCls} max-w-3xl space-y-5`}>
       <h2 className="text-xl font-bold">Liên hệ</h2>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Điện thoại" name="phone" defaultValue={plain.phone} />
@@ -40,8 +38,8 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
       <Check label="Hiện banner theo mùa ở trang chủ" name="seasonalBannerEnabled" defaultChecked={plain.seasonalBannerEnabled === '1'} />
       <h2 className="text-xl font-bold">Nội dung hiển thị</h2>
       <LocaleTabs vi={tf('vi')} en={tf('en')} />
-      <FormMessage state={state} />
+      <FormMessage />
       <SubmitButton>Lưu</SubmitButton>
-    </form>
+    </AdminForm>
   );
 }
