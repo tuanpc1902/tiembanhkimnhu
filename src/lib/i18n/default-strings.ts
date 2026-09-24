@@ -7,6 +7,7 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'nav.wholesale': { vi: 'Bánh bao sỉ', en: 'Wholesale' },
   'nav.about': { vi: 'Giới thiệu', en: 'About us' },
   'nav.contact': { vi: 'Liên hệ', en: 'Contact' },
+  'nav.main': { vi: 'Menu chính', en: 'Main menu' },
   'nav.open': { vi: 'Mở menu', en: 'Open menu' },
   'lang.label': { vi: 'Ngôn ngữ', en: 'Language' },
   'common.callNow': { vi: 'Gọi ngay', en: 'Call now' },

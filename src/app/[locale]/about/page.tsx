@@ -4,13 +4,15 @@ import { getPage } from '@/lib/content/pages';
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { metaDescription } from '@/lib/content/plain-text';
 import { withAlternates } from '@/lib/seo-meta';
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await resolveLocale(params);
-  return withAlternates(locale, '/about', { title: getPage(locale, 'about')?.title });
+  const page = getPage(locale, 'about');
+  return withAlternates(locale, '/about', { title: page?.title, description: metaDescription(page?.body ?? '') });
 }
 
 export default async function AboutPage({ params }: Props) {

@@ -22,7 +22,8 @@ type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const settings = getSettings(locale);
-  const description = settings.tagline || SHOP_NAME;
+  // Tagline plus the delivery note: a one-line tagline alone is too short to be a useful search snippet.
+  const description = [settings.tagline, settings.deliveryNote].filter(Boolean).join('. ') || SHOP_NAME;
   return {
     metadataBase: new URL(getConfig().siteUrl),
     title: { default: SHOP_NAME, template: `%s · ${SHOP_NAME}` },

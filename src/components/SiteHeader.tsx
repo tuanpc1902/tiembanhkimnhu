@@ -32,14 +32,14 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <Link href={localePath(locale)} className="min-w-0 font-serif text-lg font-bold leading-tight sm:text-xl min-[1440px]:whitespace-nowrap">
           {SHOP_NAME}
         </Link>
-        <nav className="hidden min-w-0 items-center gap-1 min-[1440px]:flex">{links('px-3 py-1.5 text-sm')}</nav>
+        <nav aria-label={t('nav.main')} className="hidden min-w-0 items-center gap-1 min-[1440px]:flex">{links('px-3 py-1.5 text-sm')}</nav>
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
           <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2 py-1.5 text-base hover:bg-butter sm:px-2.5">
             <span aria-hidden>🔍</span>
           </Link>
           <BasketLink href={localePath(locale, '/basket')} label={t('nav.basket')} />
           <LanguageSwitcher locale={locale} />
-          <MobileNav label={t('nav.open')}>{links('px-4 py-2.5 text-base')}</MobileNav>
+          <MobileNav label={t('nav.open')} navLabel={t('nav.main')}>{links('px-4 py-2.5 text-base')}</MobileNav>
         </div>
       </div>
     </header>
