@@ -20,17 +20,17 @@ const LINKS = [
 export function SiteHeader({ locale }: { locale: Locale }) {
   const t = makeT(locale);
   const nav = LINKS.map(([path, key]) => (
-    <Link key={key} href={localePath(locale, path)} className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-butter">
+    <Link key={key} href={localePath(locale, path)} className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium hover:bg-butter xl:px-3">
       {t(key)}
     </Link>
   ));
   return (
     <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href={localePath(locale)} className="font-serif text-xl font-bold">
+        <Link href={localePath(locale)} className="whitespace-nowrap font-serif text-xl font-bold">
           {SHOP_NAME}
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex">{nav}</nav>
+        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">{nav}</nav>
         <div className="flex items-center gap-1 sm:gap-2">
           <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2.5 py-1.5 text-base hover:bg-butter">
             <span aria-hidden>🔍</span>
