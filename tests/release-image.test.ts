@@ -6,6 +6,8 @@ import { saveCategory } from '@/lib/content/categories';
 import { saveMenuItem, deleteMenuItem } from '@/lib/content/menu';
 import { addGalleryImage, deleteGalleryImage } from '@/lib/content/gallery';
 import { getSettingsForEdit, saveSettings } from '@/lib/content/settings';
+import { savePage } from '@/lib/content/pages';
+import { savePost } from '@/lib/content/posts';
 import { saveImage } from '@/lib/uploads/process';
 import { resolveUploadPath } from '@/lib/uploads/path';
 import { releaseImage } from '@/lib/uploads/release';
@@ -56,5 +58,27 @@ describe('releaseImage', () => {
     await releaseImage(rel);
     expect(exists(rel)).toBe(false);
     await expect(releaseImage(null)).resolves.toBeUndefined();
+  
+  });
+
+  it('keeps a file that is embedded in a page or post body', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 7, height: 7, channels: 3, background: '#7a3' } }).png().toBuffer());
+    const rel = await saveImage(png);
+    const empty = { title: '', body: '' };
+    savePage('returns', { vi: { title: 'Đổi trả', body: `![ảnh](/uploads/${rel})` }, en: empty });
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(true);
+
+    savePage('returns', { vi: { title: 'Đổi trả', body: 'không còn ảnh' }, en: empty });
+    const postId = savePost({
+      coverImage: null, status: 'published',
+      text: { vi: { title: 'Bài', excerpt: '', body: `x ![](/uploads/${rel})` }, en: { title: '', excerpt: '', body: '' } },
+    });
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(true);
+
+    savePost({ id: postId, coverImage: null, status: 'published', text: { vi: { title: 'Bài', excerpt: '', body: 'hết ảnh' }, en: { title: '', excerpt: '', body: '' } } });
+    await releaseImage(rel);
+    expect(exists(rel)).toBe(false);
   });
 });

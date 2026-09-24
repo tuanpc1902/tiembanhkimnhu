@@ -35,7 +35,9 @@ export type PageImportRecord = {
 const MIN_BODY = 20;
 
 // Widgets that only make sense inside WooCommerce / the old theme (payment method list, product sliders).
-const NOISE_CLASS = /\b(wc_payment_methods|flickity|slider|row-slider|product-small|woocommerce-notices-wrapper)\b/;
+const NOISE_CLASS = /(?:^|\s)(?:ez-toc-container|wc_payment_methods|flickity|slider|row-slider|product-small|woocommerce-notices-wrapper)(?:\s|$)/;
+
+const IMAGE_FILE_RE = /\.(?:jpe?g|png|gif|webp)(?:[?#].*)?$/i;
 
 function makeTurndown(): TurndownService {
   const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced', emDelimiter: '*' });
@@ -56,6 +58,8 @@ function makeTurndown(): TurndownService {
     replacement: (content, node) => {
       const href = ((node as HTMLElement).getAttribute('href') ?? '').trim();
       if (!/^(https?:|mailto:|tel:|\/|#)/i.test(href)) return content;
+      // WordPress galleries wrap each photo in a link to the full-size file; that file is not kept, so show the photo alone.
+      if (IMAGE_FILE_RE.test(href)) return content;
       return content.trim() ? `[${content.trim()}](${href})` : '';
     },
   });
@@ -84,7 +88,7 @@ export function htmlToMarkdown(html: string): string {
 /** Documents in the old WordPress uploads: uploads here are images only, so these links break once the domain moves. */
 const OLD_SITE_DOCUMENT_RE = /https?:\/\/[^\s)"]+\/wp-content\/uploads\/[^\s)"]+\.(?:pdf|docx?|xlsx?)/gi;
 
-const IMAGE_RE =/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const IMAGE_RE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 /** Remote (http/https) image URLs referenced by the Markdown, once each, in order of appearance. */
 export function extractImageUrls(markdown: string): string[] {

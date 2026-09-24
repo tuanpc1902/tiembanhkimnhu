@@ -49,7 +49,7 @@ export function legacyRedirect(pathname: string): string | null {
   if (slug && !slug.includes('/')) {
     if (Object.hasOwn(PAGE_OVERRIDES, slug)) return PAGE_OVERRIDES[slug];
     if (Object.hasOwn(LEGACY_PAGES, slug)) return LEGACY_PAGES[slug];
-    if (LEGACY_POST_SLUGS.has(slug)) return '/vi/news';
+    if (LEGACY_POST_SLUGS.has(slug)) return `/vi/news/${slug}`; // the news page falls back to the list for posts that were not imported
   }
   for (const rule of LEGACY_RULES) if (rule.test.test(p)) return rule.to;
   return null;

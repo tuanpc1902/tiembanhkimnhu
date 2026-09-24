@@ -1,18 +1,28 @@
 import Link from 'next/link';
+import { Pagination } from '@/components/Pagination';
 import { SavedNotice } from '@/components/admin/SavedNotice';
 import { btnCls } from '@/components/admin/styles';
 import { requireAdmin } from '@/lib/auth/guard';
-import { listPosts } from '@/lib/content/posts';
+import { countPosts, listPosts } from '@/lib/content/posts';
+import { pageCount, pageParam } from '@/lib/pagination';
 import { formatDate } from '@/lib/site';
 
-export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+const PER_PAGE = 30;
+
+type Props = { searchParams: Promise<{ saved?: string; page?: string | string[] }> };
+
+export default async function AdminNewsPage({ searchParams }: Props) {
   await requireAdmin();
-  const { saved } = await searchParams;
-  const posts = listPosts('vi', {});
+  const { saved, page } = await searchParams;
+  const total = countPosts();
+  const pages = pageCount(total, PER_PAGE);
+  const current = pageParam(page, pages);
+  const posts = listPosts('vi', { limit: PER_PAGE, offset: (current - 1) * PER_PAGE });
+  const labels = { prev: '← Trước', next: 'Sau →', page: 'Phân trang' };
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Tin tức</h1>
+        <h1 className="text-3xl font-bold">Tin tức <span className="text-base font-normal text-cocoa/60">({total} bài)</span></h1>
         <Link href="/admin/news/new" className={btnCls}>+ Viết bài</Link>
       </div>
       <SavedNotice saved={saved} />
@@ -31,6 +41,7 @@ export default async function AdminNewsPage({ searchParams }: { searchParams: Pr
           ))}
         </ul>
       )}
+      <Pagination current={current} pages={pages} hrefFor={(n) => (n === 1 ? '/admin/news' : `/admin/news?page=${n}`)} labels={labels} />
     </div>
   );
 }

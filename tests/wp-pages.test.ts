@@ -128,3 +128,15 @@ describe('file links that would break at cutover', () => {
     expect(rec?.warning).toMatch(/1 .*PDF/);
   });
 });
+
+describe('lightbox links', () => {
+  it('unwraps a link to a full-size image file, leaving just the image', () => {
+    const md = htmlToMarkdown('<p><a href="https://x.vn/wp-content/uploads/a.jpg"><img src="https://x.vn/wp-content/uploads/a-300x200.jpg" alt=""></a></p>');
+    expect(md).toBe('![](https://x.vn/wp-content/uploads/a-300x200.jpg)');
+  });
+
+  it('keeps ordinary links, including ones that merely mention an image name in a page path', () => {
+    expect(htmlToMarkdown('<a href="https://x.vn/tin/anh.jpg.html">bài</a>')).toBe('[bài](https://x.vn/tin/anh.jpg.html)');
+    expect(htmlToMarkdown('<a href="https://x.vn/a.pdf">PDF</a>')).toBe('[PDF](https://x.vn/a.pdf)');
+  });
+});

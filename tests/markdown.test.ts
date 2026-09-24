@@ -16,6 +16,12 @@ describe('renderMarkdown', () => {
     expect(html).toContain('<img src="/uploads/x.webp"');
   });
 
+  it('lazy-loads and async-decodes images so a post with hundreds of photos stays light', () => {
+    const html = renderMarkdown('![a](/uploads/x.webp)');
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain('decoding="async"');
+  });
+
   it('drops javascript: links but keeps http and tel links', () => {
     expect(renderMarkdown('[x](javascript:alert(1))')).not.toContain('javascript:');
     expect(renderMarkdown('[x](https://example.com)')).toContain('href="https://example.com"');

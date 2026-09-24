@@ -14,7 +14,9 @@
     "import:fetch": "tsx scripts/import-wordpress.ts fetch",
     "import:apply": "tsx scripts/import-wordpress.ts apply",
     "import:pages:fetch": "tsx scripts/import-wordpress.ts pages:fetch",
-    "import:pages:apply": "tsx scripts/import-wordpress.ts pages:apply"
+    "import:pages:apply": "tsx scripts/import-wordpress.ts pages:apply",
+    "import:posts:fetch": "tsx scripts/import-wordpress.ts posts:fetch",
+    "import:posts:apply": "tsx scripts/import-wordpress.ts posts:apply"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

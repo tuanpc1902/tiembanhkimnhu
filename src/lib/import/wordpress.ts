@@ -26,7 +26,7 @@ export type ImportRecord = {
   include: boolean;
 };
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”' };
 
 export function stripHtml(html: string): string {
   const spaced = html.replace(/<(br|\/p|\/li|\/div|\/h[1-6])[^>]*>/gi, ' ');

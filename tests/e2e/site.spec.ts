@@ -375,6 +375,23 @@ test('a policy page written in the admin appears at /p/<key>, in the footer, and
   expect((await request.get('/vi/p/privacy')).status()).toBe(404); // no content yet
 });
 
+test('a post can be shared, and old blog addresses keep working', async ({ page, request }) => {
+  await page.goto('/vi/news?page=abc');
+  await page.getByRole('link', { name: /Tin thử nghiệm e2e/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Tin thử nghiệm e2e', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Facebook', exact: true }).last()).toHaveAttribute('href', /facebook\.com\/sharer\/sharer\.php\?u=/);
+  await expect(page.getByRole('button', { name: 'Sao chép liên kết' })).toBeVisible();
+
+  expect((await request.get('/vi/news?page=99')).status()).toBe(200); // past the end shows the last page, not an error
+
+  const old = await request.get('/a-simple-blog-post', { maxRedirects: 0 });
+  expect(old.status()).toBe(301);
+  expect(old.headers()['location']).toContain('/vi/news/a-simple-blog-post');
+  const notImported = await request.get('/vi/news/a-simple-blog-post', { maxRedirects: 0 });
+  expect(notImported.status()).toBe(307);
+  expect(notImported.headers()['location']).toContain('/vi/news');
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
