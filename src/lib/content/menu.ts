@@ -3,6 +3,7 @@ import { getDb } from '@/db/client';
 import { categories, menuItemTranslations, menuItems } from '@/db/schema';
 import { localize } from '@/lib/i18n/localize';
 import type { Locale } from '@/lib/i18n/locales';
+import { MAX_PRICE } from '@/lib/limits';
 import { foldText } from '@/lib/slug';
 import { isUploadPath } from '@/lib/uploads/path';
 import { flattenCategoryTree, listCategoryTree } from './categories';
@@ -34,7 +35,9 @@ export type LocalizedMenuItem = {
 export type MenuSection = { categoryId: number; slug: string; title: string; isSeasonal: boolean; items: LocalizedMenuItem[] };
 
 export function saveMenuItem(input: MenuItemInput): number {
-  if (!Number.isInteger(input.price) || input.price < 0) throw new ValidationError('Giá phải là số nguyên không âm (VND). Nhập 0 để hiển thị "Liên hệ".');
+  if (!Number.isInteger(input.price) || input.price < 0 || input.price > MAX_PRICE) {
+    throw new ValidationError(`Giá phải là số nguyên từ 0 đến ${MAX_PRICE.toLocaleString('vi-VN')} (VND). Nhập 0 để hiển thị "Liên hệ".`);
+  }
   if (input.image !== null && !isUploadPath(input.image)) throw new ValidationError('Ảnh không hợp lệ.');
   const rows = normalizeTranslations(input.text, FIELDS, ['name'], 'Món');
   return getDb().transaction((tx) => {
@@ -169,7 +172,7 @@ export function bulkUpdateMenuItems(ids: number[], patch: BulkPatch): number {
   });
 }
 
-export type NeedsEnglish = { id: number; name: string; description: string; image: string | null };
+export type NeedsEnglish = { id: number; name: string; description: string; enDescription: string; image: string | null };
 
 /** Items whose English name is still empty, in menu order, with their Vietnamese text for reference. */
 export function listMenuNeedingEnglish(limit?: number): NeedsEnglish[] {
@@ -181,7 +184,8 @@ export function listMenuNeedingEnglish(limit?: number): NeedsEnglish[] {
     const en = trans.find((t) => t.menuItemId === i.id && t.locale === 'en');
     if (en && en.name.trim() !== '') continue;
     const vi = trans.find((t) => t.menuItemId === i.id && t.locale === 'vi');
-    out.push({ id: i.id, name: vi?.name ?? '', description: vi?.description ?? '', image: i.image });
+    // An English description can exist without an English name (the full form allows it); show it so it is not lost on save.
+    out.push({ id: i.id, name: vi?.name ?? '', description: vi?.description ?? '', enDescription: en?.description ?? '', image: i.image });
   }
   return limit ? out.slice(0, limit) : out;
 }

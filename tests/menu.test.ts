@@ -38,6 +38,7 @@ describe('menu items', () => {
   it('validates price, category, image path and Vietnamese name', () => {
     expect(() => saveMenuItem(item({ vi: 'X', price: -1 }))).toThrow(ValidationError);
     expect(() => saveMenuItem(item({ vi: 'X', price: 1.5 }))).toThrow(ValidationError);
+    expect(() => saveMenuItem(item({ vi: 'X', price: 1_000_000_001 }))).toThrow(ValidationError);
     expect(() => saveMenuItem(item({ vi: 'X', categoryId: 9999 }))).toThrow(ValidationError);
     expect(() => saveMenuItem(item({ vi: 'X', image: '../../etc/passwd' }))).toThrow(ValidationError);
     expect(() => saveMenuItem(item({ vi: ' ' }))).toThrow(ValidationError);
@@ -77,6 +78,14 @@ describe('menu items', () => {
     saveMenuItemEnglish(a, { name: '', description: '' }); // clearing removes the English row
     expect(listMenuNeedingEnglish().map((i) => i.id)).toContain(a);
     expect(() => saveMenuItemEnglish(9999, { name: 'x', description: '' })).toThrow(ValidationError);
+  });
+
+  it('keeps an existing English description visible to the quick-translate screen', () => {
+    const a = saveMenuItem(item({ vi: 'A', desc: 'Mô tả', en: '', enDesc: 'Hand-written English' }));
+    const [row] = listMenuNeedingEnglish();
+    expect(row).toMatchObject({ id: a, enDescription: 'Hand-written English' });
+    saveMenuItemEnglish(a, { name: 'Ay', description: row.enDescription });
+    expect(listMenuItems('en')[0]).toMatchObject({ name: 'Ay', description: 'Hand-written English' });
   });
 
   it('bulk-updates category, availability and featured flag for many items at once', () => {

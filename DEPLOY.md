@@ -44,4 +44,6 @@ Database migrations run automatically on start-up.
 ## Troubleshooting
 - **`SQLITE_CANTOPEN` / permission denied:** `sudo chown -R 1000:1000 data uploads`.
 - **Login form does nothing / "Invalid Server Actions request":** the proxy must forward the original host; the provided Caddyfile does. Do not put another proxy in front without forwarding `X-Forwarded-Host`.
+- **Login rate limiting depends on the client IP.** The app reads the first `X-Forwarded-For` value, which the provided Caddy sets itself (it ignores a client-supplied one). If you add another proxy or CDN in front, make it overwrite `X-Forwarded-For` too; otherwise attackers can rotate the header to bypass the limit, or (if no IP is forwarded) all visitors share one bucket and 30 failed logins would lock the owner out for 15 minutes.
+- **Uploads:** each photo is limited to 10 MB and one upload request to 40 MB in total. `/admin` is excluded from the request proxy (`src/proxy.ts`), because Next truncates proxied request bodies at 10 MB.
 - **Forgot admin password:** set a new `ADMIN_PASSWORD` in `.env` and re-run step 5 (the account's password is updated).

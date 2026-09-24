@@ -18,6 +18,10 @@ export function resetAccountLimiter(): void {
  * and wrong current passwords are rate-limited so a stolen session cannot be used to guess it.
  */
 export async function changePassword(input: { userId: number; current: string; next: string; keepToken?: string }): Promise<void> {
+  // Cheap checks on the new password come first: typos there must not use up attempts meant to stop guessing.
+  if (input.next.length < 10) throw new ValidationError('Mật khẩu mới cần ít nhất 10 ký tự.');
+  if (input.next === input.current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại.');
+
   const key = String(input.userId);
   if (!limiter.attempt(key)) throw new ValidationError('Quá nhiều lần thử. Vui lòng thử lại sau 15 phút.');
 
@@ -25,8 +29,6 @@ export async function changePassword(input: { userId: number; current: string; n
   const user = db.select().from(adminUsers).where(eq(adminUsers.id, input.userId)).get();
   if (!user) throw new ValidationError('Tài khoản không tồn tại.');
   if (!(await verifyPassword(input.current, user.passwordHash))) throw new ValidationError('Mật khẩu hiện tại không đúng.');
-  if (input.next.length < 10) throw new ValidationError('Mật khẩu mới cần ít nhất 10 ký tự.');
-  if (input.next === input.current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại.');
 
   db.update(adminUsers).set({ passwordHash: await hashPassword(input.next) }).where(eq(adminUsers.id, user.id)).run();
   revokeSessions(user.id, input.keepToken);

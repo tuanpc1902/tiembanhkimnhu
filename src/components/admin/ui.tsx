@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, startTransition, useActionState, useContext, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/lib/admin/action-helpers';
 import { btnCls, btnDangerCls } from './styles';
@@ -20,8 +20,20 @@ export function AdminForm({
   children: ReactNode;
 }) {
   const [state, dispatch, pending] = useActionState(action, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Fields are not reset after a save (so a validation error keeps what was typed), but a *successful* save must not
+  // leave a chosen file or typed passwords behind: they would be sent again with the next save.
+  useEffect(() => {
+    if (!state?.ok) return;
+    formRef.current?.querySelectorAll<HTMLInputElement>('input[type="file"], input[type="password"]').forEach((el) => {
+      el.value = '';
+    });
+  }, [state]);
+
   return (
     <form
+      ref={formRef}
       id={id}
       className={className}
       onSubmit={(e) => {

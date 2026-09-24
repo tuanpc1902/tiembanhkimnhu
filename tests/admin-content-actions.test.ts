@@ -168,6 +168,14 @@ describe('page and settings actions', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 
+  it('lets an explicit removal win when a file is still selected in the form', async () => {
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#f00') }));
+    expect(uploadedFiles()).toHaveLength(1);
+    await saveSettingsAction(undefined, form({ removeHero: 'on', heroFile: await pngFile('#f00') }));
+    expect(getSettings('vi').heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('rejects a non-image hero upload and saves nothing', async () => {
     const r = await saveSettingsAction(undefined, form({ phone: '0344777818', heroFile: new File(['<svg/>'], 'a.jpg', { type: 'image/jpeg' }) }));
     expect(r).toHaveProperty('error');

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { E2E_ENV } from './env';
 
@@ -212,6 +213,58 @@ test('admin pages with drag-and-drop lists load without console errors (no hydra
     await page.waitForTimeout(600);
   }
   expect(errors).toEqual([]);
+});
+
+test('several large photos (over 10 MB in one request) upload to the gallery', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/gallery');
+  // Incompressible noise: ~4.3 MB per PNG, so each file is under the 10 MB limit but the request is ~13 MB.
+  const files = await Promise.all(
+    [1, 2, 3].map(async (n) => ({
+      name: `big${n}.png`,
+      mimeType: 'image/png',
+      buffer: await sharp(randomBytes(1200 * 1200 * 3), { raw: { width: 1200, height: 1200, channels: 3 } }).png({ compressionLevel: 0 }).toBuffer(),
+    })),
+  );
+  expect(files.every((f) => f.buffer.length < 10 * 1024 * 1024)).toBe(true);
+  expect(files.reduce((n, f) => n + f.buffer.length, 0)).toBeGreaterThan(10 * 1024 * 1024);
+  await page.setInputFiles('#files', files);
+  await page.getByRole('button', { name: 'Tải lên' }).click();
+  await expect(page.getByText('Đã thêm 3 ảnh.')).toBeVisible({ timeout: 30_000 });
+});
+
+test('removing the hero photo works right after uploading one, without leaving the page', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/settings');
+  const buffer = await sharp({ create: { width: 160, height: 120, channels: 3, background: '#4a2f22' } }).png().toBuffer();
+  await page.setInputFiles('#heroFile', { name: 'hero.png', mimeType: 'image/png', buffer });
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByLabel('Xoá ảnh hiện tại')).toBeVisible(); // appears once the photo is saved
+
+  await page.getByLabel('Xoá ảnh hiện tại').check();
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByLabel('Xoá ảnh hiện tại')).toHaveCount(0); // gone: the photo really was removed
+
+  await page.goto('/vi');
+  await expect(page.locator('main section').first().locator('img[src^="/uploads/"]')).toHaveCount(0);
+});
+
+test('the category form is empty again after adding a category', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/categories');
+  const name = page.getByLabel('Tên danh mục', { exact: true });
+  await name.fill('Danh mục e2e');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/categories\?saved=1$/);
+  await expect(name).toHaveValue('');
+});
+
+test('odd query strings do not crash the admin list pages', async ({ page }) => {
+  await login(page);
+  for (const url of ['/admin/menu?q=a&q=b', '/admin/menu?category=abc', '/admin/categories?edit=abc']) {
+    const res = await page.goto(url);
+    expect(res?.status(), url).toBe(200);
+  }
 });
 
 test.describe('phone width (admin)', () => {

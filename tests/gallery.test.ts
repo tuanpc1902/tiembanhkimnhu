@@ -29,6 +29,12 @@ describe('gallery', () => {
     expect(listGallery('vi')[0].caption).toBe('');
   });
 
+  it('refuses a caption for an image deleted in another tab', () => {
+    const id = addGalleryImage(P1);
+    deleteGalleryImage(id);
+    expect(() => saveGalleryCaption(id, cap('x'))).toThrow(ValidationError);
+  });
+
   it('reorders and deletes, returning the file path for cleanup', () => {
     const a = addGalleryImage(P1);
     const b = addGalleryImage(P2);

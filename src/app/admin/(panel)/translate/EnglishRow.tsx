@@ -19,7 +19,7 @@ export function EnglishRow({ item }: { item: NeedsEnglish }) {
       </div>
       <div className="space-y-2">
         <input name="name_en" placeholder="English name" aria-label={`Tên tiếng Anh: ${item.name}`} className={inputCls} />
-        <textarea name="description_en" rows={2} placeholder="English description (optional)" aria-label={`Mô tả tiếng Anh: ${item.name}`} className={inputCls} />
+        <textarea name="description_en" defaultValue={item.enDescription} rows={2} placeholder="English description (optional)" aria-label={`Mô tả tiếng Anh: ${item.name}`} className={inputCls} />
       </div>
       <div className="space-y-2">
         <SubmitButton>Lưu</SubmitButton>

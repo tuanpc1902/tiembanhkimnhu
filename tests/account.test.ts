@@ -36,6 +36,13 @@ describe('changePassword', () => {
     expect((await attemptLogin({ email: 'owner@example.com', password: 'first-password-1', ip: '2.2.2.2' })).ok).toBe(true);
   });
 
+  it('does not count typos in the new password against the wrong-password limit', async () => {
+    for (let i = 0; i < 6; i++) {
+      await expect(changePassword({ userId, current: 'first-password-1', next: 'short' })).rejects.toThrow(/10/);
+    }
+    await expect(changePassword({ userId, current: 'first-password-1', next: 'second-password-2' })).resolves.toBeUndefined();
+  });
+
   it('rate-limits wrong current passwords', async () => {
     for (let i = 0; i < 5; i++) {
       await expect(changePassword({ userId, current: 'wrong', next: 'second-password-2' })).rejects.toThrow(ValidationError);

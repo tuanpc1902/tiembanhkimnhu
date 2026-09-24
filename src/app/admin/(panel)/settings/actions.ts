@@ -16,9 +16,11 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
 
     // The hero photo is not a text field: keep the saved one unless a new file is chosen or removal is ticked.
     const existingHero = getSettingsForEdit().plain.heroImage;
-    let hero = fd.get('removeHero') === 'on' ? '' : existingHero;
+    // An explicit "remove" wins even if a file is still selected in the form.
+    const remove = fd.get('removeHero') === 'on';
+    let hero = remove ? '' : existingHero;
     let newHero: string | null = null;
-    const upload = await fileBytes(fd, 'heroFile');
+    const upload = remove ? null : await fileBytes(fd, 'heroFile');
     if (upload) {
       newHero = await saveImage(upload);
       hero = newHero;
