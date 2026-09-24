@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.superpowers
+.env
+.env.*
+!.env.example
+data
+uploads
+uploads-e2e
+backups
+import
+docs
+playwright-report
+test-results
