@@ -17,6 +17,9 @@ describe('security headers', () => {
     const map = Object.fromEntries(all.headers.map((h) => [h.key, h.value]));
     expect(map['X-Content-Type-Options']).toBe('nosniff');
     expect(map['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+    expect(map['Content-Security-Policy']).toContain("object-src 'none'");
+    expect(map['Content-Security-Policy']).toContain("frame-ancestors 'self'");
+    expect(map['Permissions-Policy']).toContain('camera=()');
   });
 
   it('forbids framing and caching of the admin area', async () => {
@@ -24,7 +27,7 @@ describe('security headers', () => {
     const admin = rules.find((r) => r.source === '/admin/:path*')!;
     const map = Object.fromEntries(admin.headers.map((h) => [h.key, h.value]));
     expect(map['X-Frame-Options']).toBe('DENY');
-    expect(map['Content-Security-Policy']).toBe("frame-ancestors 'none'");
+    expect(map['Content-Security-Policy']).toContain("frame-ancestors 'none'");
     expect(map['Cache-Control']).toBe('no-store');
   });
 });

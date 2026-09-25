@@ -1,5 +1,8 @@
 import os from 'node:os';
 import type { NextConfig } from 'next';
+import { contentSecurityPolicy, PERMISSIONS_POLICY } from './src/lib/security-headers';
+
+const dev = process.env.NODE_ENV !== 'production';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -30,6 +33,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ dev, frameAncestors: "'self'" }) },
         ],
       },
       {
@@ -37,7 +42,7 @@ const nextConfig: NextConfig = {
         source: '/admin/:path*',
         headers: [
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ dev, frameAncestors: "'none'" }) },
           { key: 'Cache-Control', value: 'no-store' },
         ],
       },

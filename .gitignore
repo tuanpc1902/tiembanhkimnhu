@@ -62,3 +62,4 @@ node_modules
 .superpowers
 !.env.example
 /.next-e2e
+/.next-prod

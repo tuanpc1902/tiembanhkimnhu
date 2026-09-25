@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-e2e/**", // build output of the end-to-end server
+    ".next-prod/**", // production build used for audits
     "data/**", // local databases and uploads
     "out/**",
     "build/**",
