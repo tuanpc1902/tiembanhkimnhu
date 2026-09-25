@@ -1,0 +1,33 @@
+# Kiến trúc
+
+Next.js 16 (App Router, Turbopack, `output: 'standalone'`), React 19, TypeScript strict, Tailwind v4, Drizzle ORM + better-sqlite3, sharp. Đọc tài liệu Next đi kèm trong `node_modules/next/dist/docs/` trước khi dùng API (xem `AGENTS.md`).
+
+## Lớp (một chiều)
+```
+src/app/            route, layout, metadata, server actions (mỏng)
+src/components/     UI công khai; components/admin/ = UI admin (client)
+src/lib/content/    truy vấn + quy tắc nghiệp vụ (menu, menu-browse, posts, pages, settings, messages…)
+src/lib/uploads/    lưu/ phục vụ ảnh (path, process, resize, release)
+src/lib/auth/       mật khẩu, phiên, rate limit, tài khoản
+src/lib/import/     import từ WordPress (products, pages, posts)
+src/lib/i18n/       chuỗi giao diện + localize()
+src/db/             schema Drizzle; migrations ở /drizzle (tự chạy khi khởi động)
+```
+- `menu.ts` = ghi/đọc cơ bản; `menu-browse.ts` = truy vấn phía khách (section, tile, chi tiết, liên quan, tìm kiếm).
+- Bộ đọc input không tin cậy (`firstString`, `intParam`, `str`) ở `lib/request-input.ts`, dùng chung cho site công khai và admin.
+- Không có API HTTP ngoài: trang server đọc DB trực tiếp; thay đổi qua server actions. Vì vậy không có lớp `api/` client.
+
+## Luồng dữ liệu tiêu biểu
+- **Tìm món:** URL `?q&cat&sort` → `menu/page.tsx` (server) đọc tham số bằng `request-input` → `searchMenuItems` → `MenuCard`.
+- **Ảnh:** upload → `saveImage` (WebP ≤1600px, tên = hash) → DB lưu đường dẫn; hiển thị `SmartImage` → `/uploads/…?w=` → `getResizedImage` (cache ở thư mục tạm).
+- **Xoá ảnh:** `releaseImage` chỉ xoá file khi không còn hàng nào dùng (món, ảnh phụ, bìa bài, thư viện, ảnh trang chủ, hoặc nhúng trong nội dung Markdown).
+- **Liên hệ:** form (client) → `submitContactAction` (server) → honeypot → rate limit → `saveMessage`.
+
+## State
+URL (bộ lọc, trang), server (DB), local `useState` (UI), `localStorage` (giỏ đặt hàng, đọc qua `parseBasket` có kiểm tra). Không có store toàn cục.
+
+## Route & quyền
+Công khai: `/[locale]/*`. Admin: `/admin/*`, mọi page/action gọi `requireAdmin()`; test `admin-guard-coverage` liệt kê tất cả action/page. `src/proxy.ts` chỉ lo redirect URL cũ và loại trừ `/admin`, `/uploads` khỏi matcher (proxy cắt body >10MB).
+
+## Bảo mật (tóm tắt, chi tiết trong `qa-report.md`)
+CSP (`src/lib/security-headers.ts`, áp dụng qua `next.config.ts`), Permissions-Policy, nosniff, Referrer-Policy; HSTS ở Caddy; cookie phiên `httpOnly`; markdown được sanitize sau khi render; upload kiểm tra magic bytes + re-encode.

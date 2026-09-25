@@ -1,0 +1,36 @@
+# Yêu cầu
+
+## Mục tiêu
+Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt bánh**; chủ tiệm tự cập nhật thực đơn, ảnh, tin tức, trang chính sách mà không cần lập trình viên.
+
+## Người dùng
+| Người dùng | Ngữ cảnh | Việc cần làm |
+|---|---|---|
+| Khách mới | điện thoại, mạng di động | xem bánh, giá, giao hàng; liên hệ nhanh |
+| Khách quen | điện thoại | đặt lại, xem giờ mở cửa/khuyến mãi |
+| Chủ tiệm | laptop/điện thoại | sửa thực đơn/ảnh/tin/trang, đọc tin nhắn khách |
+
+## User stories và acceptance criteria (đối chiếu test)
+| # | Story | Tiêu chí nghiệm thu | Kiểm chứng |
+|---|---|---|---|
+| U1 | Khách xem thực đơn, lọc/tìm/sắp xếp | `?q=`, `?cat=`, `?sort=`; tham số hỏng bị bỏ qua | e2e "menu search…", `menu-detail.test.ts` |
+| U2 | Khách xem chi tiết món nhiều ảnh | trang `/menu/[id]`, ảnh phụ, món cùng loại, JSON-LD | e2e "item page…" |
+| U3 | Khách thêm món vào giỏ đặt và gửi qua Zalo/điện thoại/email | giỏ lưu qua lần tải lại; localStorage hỏng không gây lỗi | `basket.test.ts`, e2e |
+| U4 | Khách đọc tin tức có phân trang, chia sẻ | 12 bài/trang; địa chỉ bài cũ giữ nguyên | e2e "post can be shared" |
+| U5 | Khách gửi tin nhắn cho tiệm | validate, honeypot, giới hạn 5 tin/giờ/IP | `contact-action.test.ts`, e2e |
+| U6 | Người dùng cũ vào URL của site WordPress | 301 sang trang tương ứng | `redirects.test.ts`, e2e |
+| U7 | Chủ tiệm quản lý món (ảnh chính + ảnh phụ, xoá hàng loạt) | ảnh dùng chung không bị xoá nhầm | `admin-menu-actions.test.ts` |
+| U8 | Chủ tiệm viết/hẹn giờ/xem trước bài | bài hẹn giờ ẩn với khách | e2e "post can be scheduled" |
+| U9 | Chủ tiệm sửa trang nội dung, cài đặt, bản dịch | | `admin-content-actions.test.ts` |
+| U10 | Chủ tiệm đổi email/mật khẩu, tải bản sao dữ liệu | cần mật khẩu hiện tại | `account.test.ts`, `backup.test.ts` |
+
+## Phi chức năng
+- Responsive từ 320px, không tràn/đè: `scripts/check-layout.mjs` (12 độ rộng) + e2e (320–1600px).
+- Accessibility WCAG 2.2 AA: axe trong e2e (trang công khai + admin) và script.
+- SEO: canonical, hreflang, OG, sitemap, JSON-LD (Bakery, Product), 301 từ URL cũ.
+- Hiệu năng (di động, 4G chậm): LCP trang chủ 4.9s → 2.3s (lần đầu, cache lạnh) và ~0.35s khi đã có cache; ảnh trang chủ 991KB → 241KB.
+- Bảo mật: CSP + Permissions-Policy, HSTS (Caddy), cookie httpOnly, mật khẩu bcrypt, rate limit, kiểm tra ảnh theo nội dung, `npm audit` sạch.
+- Trình duyệt: Chromium, Firefox, WebKit (Playwright); iOS Safari thật chưa kiểm.
+
+## Ngoài phạm vi (hiện tại)
+Thanh toán online, tài khoản khách, đánh giá/bình luận, wishlist của WooCommerce.
