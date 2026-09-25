@@ -8,7 +8,9 @@ src/app/            route, layout, metadata, server actions (mỏng)
 src/components/     UI công khai; components/admin/ = UI admin (client)
 src/lib/content/    truy vấn + quy tắc nghiệp vụ (menu, menu-browse, posts, pages, settings, messages…)
 src/lib/uploads/    lưu/ phục vụ ảnh (path, process, resize, release)
-src/lib/auth/       mật khẩu, phiên, rate limit, tài khoản
+src/lib/auth/       mật khẩu, phiên admin, rate limit, đăng nhập chung (`attemptSignIn`)
+src/lib/customer/   tài khoản khách: accounts, session (bảng + cookie riêng), favourites, current (đọc phiên từ cookie)
+src/lib/orders.ts   đặt hàng (giá đọc từ DB), lịch sử, danh sách/trạng thái cho admin
 src/lib/import/     import từ WordPress (products, pages, posts)
 src/lib/i18n/       chuỗi giao diện + localize()
 src/db/             schema Drizzle; migrations ở /drizzle (tự chạy khi khởi động)
@@ -27,6 +29,7 @@ src/db/             schema Drizzle; migrations ở /drizzle (tự chạy khi kh�
 URL (bộ lọc, trang), server (DB), local `useState` (UI), `localStorage` (giỏ đặt hàng, đọc qua `parseBasket` có kiểm tra). Không có store toàn cục.
 
 ## Route & quyền
+Ba vai trò: khách vãng lai (đặt hàng, liên hệ), khách có tài khoản (`/account/*`, yêu thích, lịch sử — mỗi page/action gọi `requireCustomer`; test `customer-guard`), admin (`/admin/*`). Cookie riêng: `kn_admin`, `kn_customer`.
 Công khai: `/[locale]/*`. Admin: `/admin/*`, mọi page/action gọi `requireAdmin()`; test `admin-guard-coverage` liệt kê tất cả action/page. `src/proxy.ts` chỉ lo redirect URL cũ và loại trừ `/admin`, `/uploads` khỏi matcher (proxy cắt body >10MB).
 
 ## Bảo mật (tóm tắt, chi tiết trong `qa-report.md`)

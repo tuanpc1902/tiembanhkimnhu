@@ -23,6 +23,10 @@ Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt
 | U8 | Chủ tiệm viết/hẹn giờ/xem trước bài | bài hẹn giờ ẩn với khách | e2e "post can be scheduled" |
 | U9 | Chủ tiệm sửa trang nội dung, cài đặt, bản dịch | | `admin-content-actions.test.ts` |
 | U10 | Chủ tiệm đổi email/mật khẩu, tải bản sao dữ liệu | cần mật khẩu hiện tại | `account.test.ts`, `backup.test.ts` |
+| U11 | Khách đặt bánh **không cần đăng nhập** | form tên + số điện thoại; giá đọc từ server, không tin trình duyệt; mã đơn KN-xxxxxx | `orders.test.ts`, `customer-actions.test.ts`, e2e "guest can send" |
+| U12 | Khách đăng ký/đăng nhập, xem lịch sử đơn, lưu yêu thích, điền sẵn thông tin | tài khoản tuỳ chọn; xoá được tài khoản | `customers.test.ts`, e2e "shopper can register" |
+| U13 | Admin đăng nhập ở form chung thì vào thẳng `/admin`; đường dẫn `next` chỉ nhận trang trong site | | `safe-next.test.ts`, e2e "one sign-in form" |
+| U14 | Chủ tiệm xem và xử lý đơn (Mới → Đã xác nhận → Hoàn tất/Huỷ), thấy số đơn mới | | e2e "guest can send" |
 
 ## Phi chức năng
 - Responsive từ 320px, không tràn/đè: `scripts/check-layout.mjs` (12 độ rộng) + e2e (320–1600px).
@@ -33,4 +37,4 @@ Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt
 - Trình duyệt: Chromium, Firefox, WebKit (Playwright); iOS Safari thật chưa kiểm.
 
 ## Ngoài phạm vi (hiện tại)
-Thanh toán online, tài khoản khách, đánh giá/bình luận, wishlist của WooCommerce.
+Thanh toán online, quên mật khẩu qua email, đánh giá/bình luận, đồng bộ giỏ hàng giữa các thiết bị.

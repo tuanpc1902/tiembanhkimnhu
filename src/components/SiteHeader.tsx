@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { localePath, SHOP_NAME } from '@/lib/site';
+import { AccountLink } from './auth/AccountLink';
 import { BasketLink } from './basket/BasketLink';
 import { MobileNav } from './MobileNav';
 
@@ -16,7 +17,7 @@ const LINKS = [
   ['/contact', 'nav.contact'],
 ] as const;
 
-export function SiteHeader({ locale }: { locale: Locale }) {
+export async function SiteHeader({ locale }: { locale: Locale }) {
   const t = makeT(locale);
   // One list, two looks: compact pills in the header bar (wide screens), roomy rows in the dropdown (everything else).
   const links = (cls: string) =>
@@ -36,6 +37,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           <Link href={localePath(locale, '/search')} aria-label={t('nav.search')} className="rounded-full px-2 py-1.5 text-base hover:bg-butter sm:px-2.5">
             <span aria-hidden>🔍</span>
           </Link>
+          <AccountLink locale={locale} />
           <BasketLink href={localePath(locale, '/basket')} label={t('nav.basket')} />
           <MobileNav label={t('nav.open')} navLabel={t('nav.main')}>{links('px-4 py-2.5 text-base')}</MobileNav>
         </div>

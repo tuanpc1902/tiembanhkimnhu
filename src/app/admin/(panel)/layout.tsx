@@ -3,6 +3,7 @@ import { AdminMobileNav } from '@/components/admin/AdminMobileNav';
 import { logoutAction } from '../login/actions';
 import { requireAdmin } from '@/lib/auth/guard';
 import { countUnreadMessages } from '@/lib/content/messages';
+import { countNewOrders } from '@/lib/orders';
 
 const NAV = [
   ['/admin', 'Tổng quan'],
@@ -10,6 +11,7 @@ const NAV = [
   ['/admin/categories', 'Danh mục'],
   ['/admin/gallery', 'Thư viện ảnh'],
   ['/admin/news', 'Tin tức'],
+  ['/admin/orders', 'Đơn đặt hàng'],
   ['/admin/messages', 'Tin nhắn liên hệ'],
   ['/admin/pages', 'Trang nội dung'],
   ['/admin/settings', 'Thông tin tiệm'],
@@ -20,14 +22,14 @@ const NAV = [
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const unread = countUnreadMessages();
+  const badge: Record<string, number> = { '/admin/messages': countUnreadMessages(), '/admin/orders': countNewOrders() };
   const links = (
     <>
       {NAV.map(([href, label]) => (
         <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-butter">
           {label}
-          {href === '/admin/messages' && unread > 0 && (
-            <span className="ml-2 rounded-full bg-caramel-dark px-2 py-0.5 text-xs font-bold text-white">{unread}</span>
+          {(badge[href] ?? 0) > 0 && (
+            <span className="ml-2 rounded-full bg-caramel-dark px-2 py-0.5 text-xs font-bold text-white">{badge[href]}</span>
           )}
         </Link>
       ))}

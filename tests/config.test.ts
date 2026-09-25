@@ -16,3 +16,11 @@ describe('getConfig', () => {
     expect(c).toMatchObject({ databasePath: '/x/db.sqlite', uploadsDir: '/x/up', siteUrl: 'https://a.example' });
   });
 });
+
+describe('loginMaxPerIp', () => {
+  it('defaults to 30 and accepts a positive whole number, ignoring anything else', () => {
+    expect(getConfig({}).loginMaxPerIp).toBe(30);
+    expect(getConfig({ LOGIN_MAX_PER_IP: '1000' }).loginMaxPerIp).toBe(1000);
+    for (const bad of ['0', '-5', 'abc', '2.5', '']) expect(getConfig({ LOGIN_MAX_PER_IP: bad }).loginMaxPerIp).toBe(30);
+  });
+});

@@ -57,6 +57,7 @@ export default async function AdminHome() {
         <Stat label="Danh mục" value={d.categories} href="/admin/categories" />
         <Stat label="Món chưa có ảnh" value={d.menu.withoutPhoto} warn />
         <Stat label="Món chưa có tên tiếng Anh" value={d.menu.withoutEnglish} href="/admin/translate" warn />
+        <Stat label="Đơn đặt hàng mới" value={d.newOrders} href="/admin/orders" warn />
         <Stat label="Tin nhắn liên hệ chưa đọc" value={d.unreadMessages} href="/admin/messages" warn />
         <Stat label="Bài đã đăng" value={d.posts.published} href="/admin/news" />
         <Stat label="Bài nháp" value={d.posts.drafts} href="/admin/news" />

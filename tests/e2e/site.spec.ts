@@ -655,8 +655,8 @@ test('no public or admin page is wider than the screen at phone, tablet and lapt
   await login(page);
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const paths = [
-    '/vi', '/en', '/vi/menu', '/vi/menu?q=b', '/vi/news', '/vi/gallery', '/vi/about', '/vi/contact', '/vi/search?q=b', '/vi/basket',
-    '/admin', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
+    '/vi', '/en', '/vi/menu', '/vi/menu?q=b', '/vi/news', '/vi/gallery', '/vi/about', '/vi/contact', '/vi/search?q=b', '/vi/basket', '/vi/login', '/vi/register',
+    '/admin', '/admin/orders', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
     '/admin/pages', '/admin/pages/returns', '/admin/settings', '/admin/translate', '/admin/translations', '/admin/account',
   ];
   for (const width of [320, 390, 820, 1024, 1280, 1439, 1440, 1600]) {
@@ -688,10 +688,10 @@ test('key public and admin pages have no WCAG 2.2 AA violations (axe)', async ({
   };
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/vi', '/en', '/vi/menu', '/vi/contact', '/vi/basket', '/vi/search?q=tiramisu', '/vi/news']) await audit(path);
+    for (const path of ['/vi', '/en', '/vi/menu', '/vi/contact', '/vi/basket', '/vi/login', '/vi/register', '/vi/search?q=tiramisu', '/vi/news']) await audit(path);
   }
   await login(page);
-  for (const path of ['/admin', '/admin/menu', '/admin/menu/new', '/admin/news/new', '/admin/settings', '/admin/messages', '/admin/pages', '/admin/account']) await audit(path);
+  for (const path of ['/admin', '/admin/menu', '/admin/menu/new', '/admin/news/new', '/admin/settings', '/admin/messages', '/admin/orders', '/admin/pages', '/admin/account']) await audit(path);
 });
 
 test('uploaded photos are offered in several sizes and the small copy is really smaller', async ({ page }) => {
@@ -787,6 +787,150 @@ test('Facebook, Zalo and TikTok are logo links in the top bar, not text buttons 
   await page.getByLabel('Facebook (đường dẫn)', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
+});
+
+/** Adds the first demo item to the basket from its page and opens the basket. */
+async function addFirstItemAndOpenBasket(page: Page) {
+  await page.goto('/vi/menu?q=tiramisu');
+  await page.locator('article a').first().click();
+  await page.locator('main').getByRole('button', { name: 'Thêm vào giỏ đặt' }).first().click();
+  await expect(page.locator('main').getByRole('button', { name: /Đã thêm/ }).first()).toBeVisible();
+  await page.goto('/vi/basket');
+}
+
+test('a guest can send an order without an account; the shop sees it in the admin', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await addFirstItemAndOpenBasket(page);
+  await expect(page.getByText('Bạn có thể đặt mà không cần đăng nhập')).toBeVisible();
+  await page.getByLabel('Tên người nhận').fill('Khách vãng lai e2e');
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('0912 345 678');
+  await page.getByLabel(/Ghi chú/).fill('Ghi chữ Chúc mừng sinh nhật');
+
+  // a missing phone number is explained and the typed text stays
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('');
+  await page.evaluate(() => (document.getElementById('co-phone') as HTMLInputElement).removeAttribute('required'));
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('số điện thoại hợp lệ');
+  await expect(page.getByLabel('Tên người nhận')).toHaveValue('Khách vãng lai e2e');
+
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('0912 345 678');
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  await expect(page.getByRole('heading', { name: 'Tiệm đã nhận đơn của bạn' })).toBeVisible();
+  const code = (await page.getByTestId('order-code').innerText()).trim();
+  expect(code).toMatch(/^KN-\d{6}$/);
+  await expect(page.getByRole('link', { name: /Giỏ đặt hàng/ }).first()).not.toContainText('1'); // the basket was emptied
+
+  const owner = await (await browser.newContext()).newPage();
+  await owner.goto('/admin/login');
+  await owner.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
+  await owner.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await owner.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(owner).toHaveURL(/\/admin$/);
+  await owner.goto('/admin/orders');
+  const card = owner.locator('li', { hasText: code });
+  await expect(card).toContainText('Khách vãng lai e2e', { timeout: 30_000 }); // the first visit compiles the page in dev mode
+  await expect(card).toContainText('Ghi chữ Chúc mừng sinh nhật');
+  await expect(card.locator('span', { hasText: /^Mới$/ }).first()).toBeVisible(); // the badge (the same word is also an option in the status list)
+  await card.getByLabel('Trạng thái đơn').selectOption('confirmed');
+  await card.getByRole('button', { name: 'Cập nhật' }).click();
+  await expect(card.getByText('Đã cập nhật.')).toBeVisible();
+  await owner.reload();
+  await expect(owner.locator('li', { hasText: code }).getByText('Đã xác nhận', { exact: true }).first()).toBeVisible();
+  await owner.context().close();
+});
+
+test('a shopper can register, save favourites, order with details filled in and see the history', async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = `khach-${randomBytes(4).toString('hex')}@example.com`;
+  await page.goto('/vi/account');
+  await expect(page).toHaveURL(/\/vi\/login\?next=%2Fvi%2Faccount$/); // closed to guests
+
+  await page.getByRole('link', { name: 'Tạo tài khoản' }).click();
+  await page.getByLabel('Họ và tên').fill('Chị Lan e2e');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/Số điện thoại/).fill('0344777818');
+  await page.getByLabel('Mật khẩu').fill('short');
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('10 ký tự');
+  await expect(page.getByLabel('Họ và tên')).toHaveValue('Chị Lan e2e'); // typed text kept
+  await page.getByLabel('Mật khẩu').fill('mat-khau-dai-e2e-1');
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await expect(page).toHaveURL(/\/vi\/account$/);
+  await expect(page.getByRole('heading', { name: /Xin chào, Chị Lan e2e/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Tài khoản \(Chị Lan e2e\)/ })).toBeVisible(); // header shows who is signed in
+
+  // profile: saved details are used to fill the order form
+  await page.getByLabel('Địa chỉ nhận bánh').fill('30A Nguyễn Thái Học, Tây Ninh');
+  await page.getByRole('button', { name: 'Lưu thông tin' }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+
+  // favourites: needs an account
+  await page.goto('/vi/menu?q=tiramisu');
+  await page.locator('article a').first().click();
+  const heart = page.getByRole('button', { name: 'Thêm vào yêu thích' });
+  await heart.click();
+  await expect(page.getByRole('button', { name: 'Bỏ khỏi yêu thích' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/vi/account/favourites');
+  await expect(page.locator('article h3').first()).toContainText(/Tiramisu/);
+
+  // order: details come from the profile, and the order lands in the history
+  await addFirstItemAndOpenBasket(page);
+  await expect(page.getByLabel('Tên người nhận')).toHaveValue('Chị Lan e2e');
+  await expect(page.getByLabel('Số điện thoại', { exact: true })).toHaveValue('0344777818');
+  await expect(page.getByLabel(/Địa chỉ nhận bánh/)).toHaveValue('30A Nguyễn Thái Học, Tây Ninh');
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  const code = (await page.getByTestId('order-code').innerText()).trim();
+  await page.getByRole('link', { name: 'Xem đơn đã đặt' }).click();
+  await expect(page).toHaveURL(/\/vi\/account\/orders$/);
+  await expect(page.getByText(`Mã đơn ${code}`)).toBeVisible();
+  await expect(page.getByText('Mới gửi')).toBeVisible();
+
+  // sign out and back in; the wrong password is refused with one generic message
+  await page.goto('/vi/account');
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/vi$/);
+  await page.goto('/vi/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu').fill('sai-mat-khau-roi');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('Email hoặc mật khẩu không đúng');
+  await page.getByLabel('Mật khẩu').fill('mat-khau-dai-e2e-1');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/vi\/account$/);
+
+  // delete the account: signed out, and the same address can register again
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Xoá tài khoản' }).click();
+  await expect(page).toHaveURL(/\/vi$/);
+  await page.goto('/vi/account');
+  await expect(page).toHaveURL(/\/vi\/login/);
+});
+
+test('the one sign-in form sends the admin to /admin and never follows a link to another site', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/vi/login?next=https%3A%2F%2Fevil.example');
+  await page.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
+  await page.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto('/vi');
+  await expect(page.getByRole('link', { name: 'Quản trị' })).toHaveAttribute('href', '/admin'); // the header shows the admin, not "sign in"
+  await page.goto('/vi/login');
+  await expect(page).toHaveURL(/\/admin$/); // already signed in as admin: straight to the admin area
+
+  // a shopper's "next" is honoured only for paths on this site
+  const email = `khach-${randomBytes(4).toString('hex')}@example.com`;
+  const shopper = await page.context().browser()!.newContext();
+  const p2 = await shopper.newPage();
+  await p2.goto('/vi/register?next=https%3A%2F%2Fevil.example');
+  await p2.getByLabel('Họ và tên').fill('Khách e2e');
+  await p2.getByLabel('Email').fill(email);
+  await p2.getByLabel('Mật khẩu').fill('mat-khau-dai-e2e-2');
+  await p2.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await expect(p2).toHaveURL(/\/vi\/account$/);
+  await p2.goto('/admin'); // a shopper is not an admin
+  await expect(p2).toHaveURL(/\/admin\/login$/);
+  await shopper.close();
 });
 
 test.describe('phone width (layout)', () => {

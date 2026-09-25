@@ -1,3 +1,5 @@
+import { ACCOUNT_STRINGS } from './strings-accounts';
+
 export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'nav.home': { vi: 'Trang chủ', en: 'Home' },
   'nav.menu': { vi: 'Thực đơn', en: 'Menu' },
@@ -65,7 +67,7 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'basket.remove': { vi: 'Xoá', en: 'Remove' },
   'basket.total': { vi: 'Tạm tính', en: 'Estimated total' },
   'basket.unpriced': { vi: 'liên hệ báo giá', en: 'price on request' },
-  'basket.note': { vi: 'Giá chỉ mang tính tham khảo. Bấm nút bên dưới: nội dung đơn được sao chép sẵn, chỉ cần dán vào khung chat Zalo.', en: 'Prices are indicative. Tap the button below: the order text is copied for you, just paste it into the Zalo chat.' },
+  'basket.note': { vi: 'Giá chỉ mang tính tham khảo; tiệm sẽ xác nhận giá, lịch nhận bánh và cách giao với bạn.', en: 'Prices are indicative; the shop confirms the price, pickup time and delivery with you.' },
   'basket.copyZalo': { vi: 'Sao chép đơn & mở Zalo', en: 'Copy order & open Zalo' },
   'basket.copied': { vi: 'Đã sao chép ✓', en: 'Copied ✓' },
   'basket.call': { vi: 'Gọi điện đặt bánh', en: 'Call to order' },
@@ -129,4 +131,5 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'float.facebook': { vi: 'Facebook', en: 'Facebook' },
   'float.top': { vi: 'Lên đầu trang', en: 'Back to top' },
   'contact.mapTitle': { vi: 'Vị trí trên bản đồ', en: 'Find us on the map' },
+  ...ACCOUNT_STRINGS,
 };

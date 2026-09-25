@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { FavouriteButton } from '@/components/auth/FavouriteButton';
 import { ContactButtons } from '@/components/ContactButtons';
 import { ItemGallery } from '@/components/ItemGallery';
 import { MenuCard } from '@/components/MenuCard';
@@ -8,6 +9,8 @@ import { ShareButtons } from '@/components/ShareButtons';
 import { AddToBasketButton } from '@/components/basket/AddToBasketButton';
 import { getConfig } from '@/lib/config';
 import { getMenuItemDetail, listRelatedMenuItems } from '@/lib/content/menu-browse';
+import { getCurrentCustomer } from '@/lib/customer/current';
+import { listFavouriteIds } from '@/lib/customer/favourites';
 import { getSettings } from '@/lib/content/settings';
 import { jsonLdString } from '@/lib/json-ld';
 import { resolveLocale } from '@/lib/i18n/route';
@@ -42,6 +45,8 @@ export default async function MenuItemPage({ params }: Props) {
   if (!item) notFound();
   const t = makeT(locale);
   const settings = getSettings(locale);
+  const customer = await getCurrentCustomer();
+  const isFavourite = customer ? listFavouriteIds(customer.customerId).includes(item.id) : false;
   const related = listRelatedMenuItems(locale, item.id);
   const price = formatPrice(item.price, locale);
   const menuHref = localePath(locale, '/menu');
@@ -84,6 +89,15 @@ export default async function MenuItemPage({ params }: Props) {
             <Link href={localePath(locale, '/basket')} className="text-sm font-semibold text-caramel-dark underline">
               {t('nav.basket')}
             </Link>
+          </div>
+          <div className="mt-4">
+            <FavouriteButton
+              itemId={item.id}
+              initial={isFavourite}
+              signedIn={!!customer}
+              loginHref={`${localePath(locale, '/login')}?next=${encodeURIComponent(`${menuHref}/${item.id}`)}`}
+              labels={{ add: t('fav.add'), remove: t('fav.remove'), login: t('fav.login') }}
+            />
           </div>
           <div className="mt-6">
             <ContactButtons locale={locale} settings={settings} />

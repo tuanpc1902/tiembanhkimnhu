@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { BasketView } from '@/components/basket/BasketView';
+import { getCustomer } from '@/lib/customer/accounts';
+import { getCurrentCustomer } from '@/lib/customer/current';
 import { getSettings, telHref } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
@@ -16,6 +18,9 @@ export default async function BasketPage({ params }: Props) {
   const locale = await resolveLocale(params);
   const t = makeT(locale);
   const s = getSettings(locale);
+  const session = await getCurrentCustomer();
+  const customer = session ? getCustomer(session.customerId) : undefined;
+  const back = encodeURIComponent(localePath(locale, '/basket'));
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="mb-6 text-4xl font-bold">{t('basket.title')}</h1>
@@ -29,6 +34,26 @@ export default async function BasketPage({ params }: Props) {
           contactPrice: t('basket.contactPrice'),
           outro: t('basket.msgOutro'),
           subject: t('basket.msgSubject'),
+        }}
+        customer={customer ? { name: customer.name, phone: customer.phone, address: customer.address, email: customer.email } : null}
+        links={{ login: `${localePath(locale, '/login')}?next=${back}`, register: `${localePath(locale, '/register')}?next=${back}`, orders: localePath(locale, '/account/orders') }}
+        checkout={{
+          title: t('checkout.title'),
+          guestHint: t('checkout.guestHint'),
+          signedInAs: t('checkout.signedInAs'),
+          name: t('checkout.name'),
+          phone: t('checkout.phone'),
+          address: t('checkout.address'),
+          note: t('checkout.note'),
+          place: t('checkout.place'),
+          placing: t('checkout.placing'),
+          doneTitle: t('checkout.doneTitle'),
+          doneText: t('checkout.doneText'),
+          viewOrders: t('checkout.viewOrders'),
+          orderCode: t('checkout.orderCode'),
+          orDirect: t('checkout.orDirect'),
+          signIn: t('checkout.signIn'),
+          register: t('checkout.register'),
         }}
         labels={{
           empty: t('basket.empty'),
