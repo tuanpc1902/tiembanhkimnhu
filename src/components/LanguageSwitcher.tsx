@@ -1,28 +1,52 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { localeSwitchHref } from '@/lib/i18n/switch';
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
+import { Flag } from './Flag';
 
-const LABELS: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
+/** Each language's own name for itself: it must stay readable to someone who cannot read the current page. */
+const NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
 
-export function LanguageSwitcher({ locale }: { locale: Locale }) {
+/**
+ * Two-way language toggle: a sliding highlight behind the active option, each option showing only its country's flag
+ * (the accessible name and tooltip carry the language name).
+ * The options are real links, so a language change is a normal navigation to the same page in the other language
+ * (search words and filters are kept) and works without JavaScript, for crawlers and when opened in a new tab.
+ */
+export function LanguageSwitcher({ locale, label }: { locale: Locale; label: string }) {
+  // Made for the dark top bar: translucent track, cream highlight behind the active flag.
   const pathname = usePathname() ?? '/';
-  const rest = pathname.replace(/^\/(vi|en)(?=\/|$)/, '');
+  const search = useSearchParams().toString();
+  const activeIndex = LOCALES.indexOf(locale);
+
   return (
-    <div className="flex overflow-hidden rounded-full border border-cocoa/20 text-xs font-semibold">
-      {LOCALES.map((l) => (
-        <Link
-          key={l}
-          href={`/${l}${rest}`}
-          hrefLang={l}
-          aria-label={LABELS[l]}
-          aria-current={l === locale ? 'true' : undefined}
-          className={`px-2.5 py-1.5 sm:px-3 ${l === locale ? 'bg-cocoa text-cream' : 'hover:bg-butter'}`}
-        >
-          {l.toUpperCase()}
-        </Link>
-      ))}
+    <div role="group" aria-label={label} className="relative grid grid-cols-2 rounded-full border border-white/25 bg-white/10 p-0.5">
+      <span
+        aria-hidden
+        className="absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={{ transform: `translateX(${activeIndex * 100}%)` }}
+      />
+      {LOCALES.map((l) => {
+        const active = l === locale;
+        return (
+          <Link
+            key={l}
+            href={localeSwitchHref(pathname, search, l)}
+            hrefLang={l}
+            lang={l}
+            aria-label={NAMES[l]}
+            aria-current={active ? 'true' : undefined}
+            title={NAMES[l]}
+            className={`relative z-10 inline-flex items-center justify-center rounded-full px-2.5 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
+              active ? '' : 'hover:bg-white/15'
+            }`}
+          >
+            <Flag locale={l} />
+          </Link>
+        );
+      })}
     </div>
   );
 }

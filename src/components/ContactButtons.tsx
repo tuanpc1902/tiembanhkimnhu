@@ -2,13 +2,11 @@ import { telHref, type Settings } from '@/lib/content/settings';
 import type { Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
 
+/** Call and email buttons. Facebook, Zalo and TikTok are logo links in the top bar (and Zalo/Facebook in the floating buttons). */
 export function ContactButtons({ locale, settings }: { locale: Locale; settings: Settings }) {
   const t = makeT(locale);
   const items: Array<{ href: string; label: string; primary?: boolean }> = [];
   if (settings.phone) items.push({ href: telHref(settings.phone), label: `${t('common.callNow')} ${settings.phone}`, primary: true });
-  if (settings.zalo) items.push({ href: settings.zalo, label: t('common.zalo') });
-  if (settings.facebook) items.push({ href: settings.facebook, label: t('common.facebook') });
-  if (settings.tiktok) items.push({ href: settings.tiktok, label: t('common.tiktok') });
   if (settings.email) items.push({ href: `mailto:${settings.email}`, label: t('common.email') });
   if (!items.length) return null;
   return (

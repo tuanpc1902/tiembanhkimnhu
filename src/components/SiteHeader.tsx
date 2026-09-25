@@ -3,11 +3,10 @@ import type { Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
 import { localePath, SHOP_NAME } from '@/lib/site';
 import { BasketLink } from './basket/BasketLink';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNav } from './MobileNav';
 
 const LINKS = [
-  ['', 'nav.home'],
+  // ['', 'nav.home'],
   ['/menu', 'nav.menu'],
   ['/gallery', 'nav.gallery'],
   ['/news', 'nav.news'],
@@ -38,7 +37,6 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             <span aria-hidden>🔍</span>
           </Link>
           <BasketLink href={localePath(locale, '/basket')} label={t('nav.basket')} />
-          <LanguageSwitcher locale={locale} />
           <MobileNav label={t('nav.open')} navLabel={t('nav.main')}>{links('px-4 py-2.5 text-base')}</MobileNav>
         </div>
       </div>

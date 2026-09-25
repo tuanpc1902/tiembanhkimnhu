@@ -736,6 +736,59 @@ test('public pages send a Content-Security-Policy and permissions policy, and th
   expect(violations).toEqual([]);
 });
 
+test('the language toggle shows each country flag, marks the current language and keeps the search when switching', async ({ page }) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/vi/search?q=tiramisu');
+    const group = page.getByRole('group', { name: 'Ngôn ngữ' });
+    await expect(group.locator('svg')).toHaveCount(2); // one flag per language, drawn as SVG (emoji flags do not render on Windows)
+    await expect(group.getByRole('link', { name: 'Tiếng Việt' })).toHaveAttribute('aria-current', 'true');
+    await expect(group.getByRole('link', { name: 'English' })).not.toHaveAttribute('aria-current', 'true');
+    await group.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?q=tiramisu$/);
+    await expect(page.getByRole('group', { name: 'Language' }).getByRole('link', { name: 'English' })).toHaveAttribute('aria-current', 'true');
+  }
+  // keyboard: the toggle is reachable and operable
+  await page.goto('/en/menu');
+  await page.getByRole('group', { name: 'Language' }).getByRole('link', { name: 'Tiếng Việt' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/vi\/menu$/);
+});
+
+test('Facebook, Zalo and TikTok are logo links in the top bar, not text buttons in the page', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/settings');
+  await page.getByLabel('Zalo (đường dẫn)').fill('https://zalo.me/0344777818');
+  await page.getByLabel('Facebook (đường dẫn)', { exact: true }).fill('https://facebook.com/tiembanhkimnhu');
+  await page.getByLabel('TikTok (đường dẫn)').fill('https://www.tiktok.com/@tiembanhkimnhu');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/vi');
+    const bar = page.getByTestId('top-bar');
+    for (const [name, href] of [['Facebook', 'https://facebook.com/tiembanhkimnhu'], ['Zalo', 'https://zalo.me/0344777818'], ['TikTok', 'https://www.tiktok.com/@tiembanhkimnhu']] as const) {
+      const link = bar.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+      await expect(link.locator('svg')).toHaveCount(1);
+    }
+    await expect(bar.getByRole('group', { name: 'Ngôn ngữ' })).toBeVisible(); // the language toggle shares the strip
+    // the old text buttons in the hero are gone; calling stays
+    await expect(page.locator('main').getByRole('link', { name: 'Nhắn Zalo' })).toHaveCount(0);
+    await expect(page.locator('main').getByRole('link', { name: /Gọi ngay/ }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  // leave the shop settings as they were for the other tests
+  await page.goto('/admin/settings');
+  for (const label of ['Zalo (đường dẫn)', 'TikTok (đường dẫn)']) await page.getByLabel(label).fill('');
+  await page.getByLabel('Facebook (đường dẫn)', { exact: true }).fill('');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu.')).toBeVisible();
+});
+
 test.describe('phone width (layout)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

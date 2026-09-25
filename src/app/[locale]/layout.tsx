@@ -5,7 +5,9 @@ import { getConfig } from '@/lib/config';
 import { resolveLocale } from '@/lib/i18n/route';
 import { SHOP_NAME } from '@/lib/site';
 import { FloatingContact } from '@/components/FloatingContact';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { SiteFooter } from '@/components/SiteFooter';
+import { SocialLinks } from '@/components/SocialLinks';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TopBar } from '@/components/TopBar';
 import { telHref } from '@/lib/content/settings';
@@ -46,7 +48,11 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} className={`${serif.variable} ${sans.variable}`}>
       <body className="min-h-screen antialiased">
-        <TopBar text={settings.topBar} />
+        <TopBar
+          text={settings.topBar}
+          start={<SocialLinks settings={settings} labels={{ facebook: 'Facebook', zalo: 'Zalo', tiktok: 'TikTok' }} />}
+          end={<LanguageSwitcher locale={locale} label={t('lang.label')} />}
+        />
         <SiteHeader locale={locale} />
         {children}
         <SiteFooter locale={locale} settings={settings} />
