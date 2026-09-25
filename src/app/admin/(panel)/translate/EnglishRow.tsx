@@ -14,7 +14,7 @@ export function EnglishRow({ item }: { item: NeedsEnglish }) {
         {item.image ? <img src={`/uploads/${item.image}`} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-lg bg-butter" />}
         <div className="min-w-0">
           <p className="font-semibold">{item.name}</p>
-          {item.description && <p className="line-clamp-2 text-xs text-cocoa/60">{item.description}</p>}
+          {item.description && <p className="line-clamp-2 text-xs text-cocoa/75">{item.description}</p>}
         </div>
       </div>
       <div className="space-y-2">

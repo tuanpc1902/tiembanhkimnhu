@@ -1,11 +1,7 @@
 import { ValidationError, type TranslationInput } from '@/lib/content/translations';
+import { firstString, intParam, str } from '@/lib/request-input';
 import { LOCALES } from '@/lib/i18n/locales';
 import { MAX_PRICE } from '@/lib/limits';
-
-export function str(fd: FormData, name: string): string {
-  const v = fd.get(name);
-  return typeof v === 'string' ? v.trim() : '';
-}
 
 export function optionalInt(fd: FormData, name: string): number | null {
   const v = str(fd, name);
@@ -25,17 +21,6 @@ export function money(fd: FormData, name: string): number {
   if (!/^(\d{1,3}([.,\s]\d{3})+|\d+)$/.test(raw)) return NaN;
   const value = Number(raw.replace(/[.,\s]/g, ''));
   return value <= MAX_PRICE ? value : NaN;
-}
-
-/** Query-string values may be repeated (`?q=a&q=b`); take the first string and ignore anything else. */
-export function firstString(value: string | string[] | undefined): string | undefined {
-  return typeof value === 'string' ? value : Array.isArray(value) ? value[0] : undefined;
-}
-
-/** A non-negative integer from a query-string value, or undefined when it is missing or malformed. */
-export function intParam(value: string | string[] | undefined): number | undefined {
-  const s = firstString(value);
-  return s !== undefined && /^\d+$/.test(s) ? Number(s) : undefined;
 }
 
 export function translations<F extends string>(fd: FormData, fields: readonly F[]): TranslationInput<F> {
@@ -66,3 +51,6 @@ export async function filesBytes(fd: FormData, name: string): Promise<Uint8Array
   }
   return out;
 }
+
+// Re-exported so admin code keeps importing its form helpers from one place.
+export { firstString, intParam, str };

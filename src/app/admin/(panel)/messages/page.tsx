@@ -6,13 +6,13 @@ import { requireAdmin } from '@/lib/auth/guard';
 import { countMessages, countUnreadMessages, listMessages } from '@/lib/content/messages';
 import { telHref } from '@/lib/content/settings';
 import { pageCount, pageParam } from '@/lib/pagination';
+import { formatDateTime } from '@/lib/site';
 import { deleteMessageAction, toggleMessageReadAction } from './actions';
 
 const PER_PAGE = 20;
 
 type Props = { searchParams: Promise<{ saved?: string; page?: string | string[] }> };
 
-const dateTime = (ms: number) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(ms);
 
 export default async function AdminMessagesPage({ searchParams }: Props) {
   await requireAdmin();
@@ -24,9 +24,9 @@ export default async function AdminMessagesPage({ searchParams }: Props) {
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-3xl font-bold">
-        Tin nhắn liên hệ <span className="text-base font-normal text-cocoa/60">({countUnreadMessages()} chưa đọc / {total})</span>
+        Tin nhắn liên hệ <span className="text-base font-normal text-cocoa/75">({countUnreadMessages()} chưa đọc / {total})</span>
       </h1>
-      <p className="text-sm text-cocoa/70">Tin nhắn khách gửi từ mục Liên hệ trên website. Hãy gọi hoặc trả lời khách bằng thông tin họ để lại.</p>
+      <p className="text-sm text-cocoa/75">Tin nhắn khách gửi từ mục Liên hệ trên website. Hãy gọi hoặc trả lời khách bằng thông tin họ để lại.</p>
       <SavedNotice saved={saved} />
       {messages.length === 0 ? (
         <p>Chưa có tin nhắn nào.</p>
@@ -37,8 +37,8 @@ export default async function AdminMessagesPage({ searchParams }: Props) {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="font-semibold">{m.name}</p>
                 {!m.isRead && <span className="rounded-full bg-caramel-dark px-2 py-0.5 text-xs font-semibold text-white">Mới</span>}
-                <span className="ml-auto text-xs text-cocoa/60">
-                  {dateTime(m.createdAt)} · {m.locale.toUpperCase()}
+                <span className="ml-auto text-xs text-cocoa/75">
+                  {formatDateTime(m.createdAt, 'vi')} · {m.locale.toUpperCase()}
                 </span>
               </div>
               <p className="mt-1 flex flex-wrap gap-x-4 text-sm">

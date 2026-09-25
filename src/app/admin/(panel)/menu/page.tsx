@@ -37,7 +37,7 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
         </select>
         <button className={btnGhostCls}>Lọc</button>
       </form>
-      {!canReorder && <p className="text-sm text-cocoa/60">Bỏ bộ lọc để kéo thả sắp xếp thứ tự.</p>}
+      {!canReorder && <p className="text-sm text-cocoa/75">Bỏ bộ lọc để kéo thả sắp xếp thứ tự.</p>}
       {items.length > 0 && <BulkToolbar categories={categories} />}
       {items.length === 0 ? (
         <p>Chưa có món nào.</p>
@@ -54,7 +54,7 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
                 {i.image ? <img src={`/uploads/${i.image}`} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-butter" />}
                 <div className="min-w-0 flex-1">
                   <Link href={`/admin/menu/${i.id}`} className="font-semibold hover:underline">{i.name}</Link>
-                  <p className="truncate text-xs text-cocoa/60">{i.categoryName} · {formatPrice(i.price, 'vi') ?? 'Liên hệ'}</p>
+                  <p className="truncate text-xs text-cocoa/75">{i.categoryName} · {formatPrice(i.price, 'vi') ?? 'Liên hệ'}</p>
                 </div>
                 {!i.isAvailable && <span className="rounded-full bg-cocoa px-2 py-0.5 text-xs text-cream">Tạm hết</span>}
                 {i.isFeatured && <span className="rounded-full bg-butter px-2 py-0.5 text-xs">Nổi bật</span>}

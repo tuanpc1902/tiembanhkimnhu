@@ -13,7 +13,7 @@ export function Field({
       ) : (
         <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} autoComplete={autoComplete} className={inputCls} />
       )}
-      {hint && <p className="mt-1 text-xs text-cocoa/60">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-cocoa/75">{hint}</p>}
     </div>
   );
 }

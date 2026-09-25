@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { imageUrl } from '@/lib/uploads/path';
+import { imageSrcSet, imageUrl } from '@/lib/uploads/path';
 
 /** Main photo with clickable thumbnails. Without JavaScript the first photo still shows. */
 export function ItemGallery({ images, alt, photoLabel }: { images: string[]; alt: string; photoLabel: string }) {
@@ -12,7 +12,13 @@ export function ItemGallery({ images, alt, photoLabel }: { images: string[]; alt
   return (
     <div className="space-y-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={imageUrl(images[current]) ?? ''} alt={alt} className="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm" />
+      <img
+        src={`${imageUrl(images[current]) ?? ''}?w=960`}
+        srcSet={imageSrcSet(imageUrl(images[current]))}
+        sizes="(min-width: 768px) 540px, 92vw"
+        alt={alt}
+        fetchPriority="high"
+        className="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm" />
       {images.length > 1 && (
         <ul className="flex flex-wrap gap-2">
           {images.map((rel, i) => (
@@ -25,7 +31,7 @@ export function ItemGallery({ images, alt, photoLabel }: { images: string[]; alt
                 className={`overflow-hidden rounded-lg border-2 ${i === current ? 'border-caramel-dark' : 'border-transparent opacity-80 hover:opacity-100'}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(rel) ?? ''} alt="" loading="lazy" className="h-16 w-16 object-cover" />
+                <img src={`${imageUrl(rel) ?? ''}?w=320`} alt="" loading="lazy" className="h-16 w-16 object-cover" />
               </button>
             </li>
           ))}

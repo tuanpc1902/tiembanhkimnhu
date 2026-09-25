@@ -3,8 +3,9 @@ import { resetDbForTests } from '@/db/client';
 import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
-  saveMenuItem, deleteMenuItem, bulkDeleteMenuItems, getMenuItemForEdit, getMenuItemDetail, listRelatedMenuItems, searchMenuItems, type MenuItemInput,
+  saveMenuItem, deleteMenuItem, bulkDeleteMenuItems, getMenuItemForEdit, type MenuItemInput,
 } from '@/lib/content/menu';
+import { getMenuItemDetail, listRelatedMenuItems, searchMenuItems } from '@/lib/content/menu-browse';
 import { MAX_EXTRA_IMAGES } from '@/lib/limits';
 
 const P = (n: number) => `2026/09/${n.toString(16).padStart(16, '0')}.webp`;

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MenuCard } from '@/components/MenuCard';
 import { SmartImage } from '@/components/SmartImage';
-import { firstString } from '@/lib/admin/form';
-import { searchMenuItems } from '@/lib/content/menu';
+import { firstString } from '@/lib/request-input';
+import { searchMenuItems } from '@/lib/content/menu-browse';
 import { searchPosts } from '@/lib/content/posts';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
@@ -62,9 +62,9 @@ export default async function SearchPage({ params, searchParams }: Props) {
                 {posts.map((p) => (
                   <li key={p.id}>
                     <Link href={localePath(locale, `/news/${p.slug}`)} className="flex gap-4 rounded-2xl border border-cocoa/10 bg-white p-3 shadow-sm">
-                      <SmartImage src={imageUrl(p.coverImage)} alt="" className="h-24 w-32 shrink-0 rounded-xl" />
+                      <SmartImage src={imageUrl(p.coverImage)} alt="" sizes="thumb" className="h-24 w-32 shrink-0 rounded-xl" />
                       <div className="min-w-0">
-                        <p className="text-xs text-cocoa/60">{p.publishedAt ? formatDate(p.publishedAt, locale) : ''}</p>
+                        <p className="text-xs text-cocoa/75">{p.publishedAt ? formatDate(p.publishedAt, locale) : ''}</p>
                         <h3 className="font-serif text-lg font-semibold">{p.title}</h3>
                         {p.excerpt && <p className="line-clamp-2 text-sm text-cocoa/80">{p.excerpt}</p>}
                       </div>

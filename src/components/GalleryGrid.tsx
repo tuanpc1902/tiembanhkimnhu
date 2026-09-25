@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useRef, useState } from 'react';
+import { imageSrcSet } from '@/lib/uploads/path';
 
 type Img = { id: number; src: string; alt: string; caption: string };
 
@@ -21,7 +22,7 @@ export function GalleryGrid({ images, closeLabel }: { images: Img[]; closeLabel:
               }}
               className="block w-full overflow-hidden rounded-xl"
             >
-              <img src={img.src} alt={img.alt} loading="lazy" className="aspect-square w-full object-cover transition hover:scale-105" />
+              <img src={img.src.startsWith('/uploads/') ? `${img.src}?w=640` : img.src} srcSet={imageSrcSet(img.src)} sizes="(min-width: 1024px) 272px, (min-width: 640px) 30vw, 45vw" alt={img.alt} loading="lazy" decoding="async" className="aspect-square w-full object-cover transition hover:scale-105" />
             </button>
           </li>
         ))}

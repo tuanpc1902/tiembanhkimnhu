@@ -91,6 +91,7 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'home.hours': { vi: 'Giờ mở cửa', en: 'Opening hours' },
   'home.aboutTitle': { vi: 'Về tiệm', en: 'About the shop' },
   'home.seasonalCta': { vi: 'Xem ngay', en: 'See more' },
+  'menu.categoriesNav': { vi: 'Danh mục thực đơn', en: 'Menu categories' },
   'menu.title': { vi: 'Thực đơn', en: 'Our menu' },
   'menu.empty': { vi: 'Thực đơn đang được cập nhật.', en: 'The menu is being updated.' },
   'menu.orderHint': { vi: 'Đặt bánh qua điện thoại, Zalo hoặc Facebook.', en: 'Order by phone, Zalo or Facebook.' },

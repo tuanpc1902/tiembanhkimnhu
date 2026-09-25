@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 import type { ActionState } from '@/lib/admin/action-helpers';
-import { str } from '@/lib/admin/form';
+import { str } from '@/lib/request-input';
 import { contactLimiter } from '@/lib/contact-limiter';
 import { saveMessage } from '@/lib/content/messages';
 import { ValidationError } from '@/lib/content/translations';

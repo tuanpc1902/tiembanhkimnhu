@@ -23,7 +23,7 @@ export function Pagination({ current, pages, hrefFor, labels, className = '' }: 
       )}
       {pageItems(current, pages).map((item, i) =>
         item === 'gap' ? (
-          <span key={`gap-${i}`} aria-hidden className="px-1 text-cocoa/50">
+          <span key={`gap-${i}`} aria-hidden className="px-1 text-cocoa/75">
             …
           </span>
         ) : item === current ? (

@@ -7,7 +7,7 @@ function Stat({ label, value, href, warn = false }: { label: string; value: numb
   const body = (
     <div className={`${cardCls} h-full ${warn && value > 0 ? 'border-berry/40 bg-berry/5' : ''}`}>
       <p className="text-3xl font-bold">{value}</p>
-      <p className="mt-1 text-sm text-cocoa/70">{label}</p>
+      <p className="mt-1 text-sm text-cocoa/75">{label}</p>
     </div>
   );
   return href ? (
@@ -36,7 +36,7 @@ function TodoList({ title, items, emptyText, more }: { title: string; items: Arr
               </li>
             ))}
           </ul>
-          {more > 0 && <p className="mt-2 text-xs text-cocoa/60">… và {more} món khác</p>}
+          {more > 0 && <p className="mt-2 text-xs text-cocoa/75">… và {more} món khác</p>}
         </>
       )}
     </section>
@@ -77,7 +77,7 @@ export default async function AdminHome() {
         />
       </div>
 
-      <p className="text-sm text-cocoa/70">
+      <p className="text-sm text-cocoa/75">
         Ảnh trong thư viện: {d.galleryImages}.{' '}
         <Link href="/admin/gallery" className="text-caramel-dark underline">
           Quản lý thư viện ảnh

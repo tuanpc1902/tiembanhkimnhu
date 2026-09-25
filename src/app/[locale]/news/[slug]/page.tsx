@@ -47,8 +47,8 @@ export default async function PostPage({ params }: Props) {
         {t('news.back')}
       </Link>
       <h1 className="mt-4 text-4xl font-bold">{post.title}</h1>
-      <p className="mt-2 text-sm text-cocoa/60">{post.publishedAt ? formatDate(post.publishedAt, locale) : ''}</p>
-      {post.coverImage && <SmartImage src={imageUrl(post.coverImage)} alt={post.title} className="mt-6 aspect-[16/9] w-full rounded-2xl" />}
+      <p className="mt-2 text-sm text-cocoa/75">{post.publishedAt ? formatDate(post.publishedAt, locale) : ''}</p>
+      {post.coverImage && <SmartImage src={imageUrl(post.coverImage)} alt={post.title} sizes="cover" priority className="mt-6 aspect-[16/9] w-full rounded-2xl" />}
       <div className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body) }} />
       <div className="mt-10 border-t border-cocoa/10 pt-6">
         <ShareButtons
@@ -63,7 +63,7 @@ export default async function PostPage({ params }: Props) {
           <div className="grid gap-4 sm:grid-cols-3">
             {related.map((r) => (
               <Link key={r.id} href={localePath(locale, '/news/' + r.slug)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
-                <SmartImage src={imageUrl(r.coverImage)} alt={r.title} className="aspect-[16/9] w-full" />
+                <SmartImage src={imageUrl(r.coverImage)} alt={r.title} sizes="post" className="aspect-[16/9] w-full" />
                 <p className="p-3 font-serif text-base font-semibold">{r.title}</p>
               </Link>
             ))}

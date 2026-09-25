@@ -26,7 +26,7 @@ export default async function TranslatePage() {
             ))}
           </div>
           {all.length > shown.length && (
-            <p className="text-sm text-cocoa/60">Đang hiện {shown.length} món đầu tiên. Dịch xong sẽ hiện tiếp các món còn lại.</p>
+            <p className="text-sm text-cocoa/75">Đang hiện {shown.length} món đầu tiên. Dịch xong sẽ hiện tiếp các món còn lại.</p>
           )}
         </>
       )}

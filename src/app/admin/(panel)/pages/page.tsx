@@ -15,12 +15,12 @@ export default async function AdminPagesIndex() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Trang nội dung</h1>
-        <p className="mt-1 text-sm text-cocoa/70">Trang chưa có nội dung sẽ không hiện ở chân trang.</p>
+        <p className="mt-1 text-sm text-cocoa/75">Trang chưa có nội dung sẽ không hiện ở chân trang.</p>
       </div>
       {GROUPS.map(([group, title, hint]) => (
         <section key={group} className={cardCls}>
           <h2 className="text-xl font-bold">{title}</h2>
-          <p className="mb-3 text-sm text-cocoa/70">{hint}</p>
+          <p className="mb-3 text-sm text-cocoa/75">{hint}</p>
           <ul className="divide-y divide-cocoa/10">
             {PAGE_KEYS.filter((k) => PAGE_GROUP[k] === group).map((k) => {
               const filled = Boolean(getPage('vi', k)?.title);
@@ -29,7 +29,7 @@ export default async function AdminPagesIndex() {
                   <Link href={`/admin/pages/${k}`} className="font-medium underline-offset-2 hover:underline">
                     {PAGE_LABEL_VI[k]}
                   </Link>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${filled ? 'bg-green-100 text-green-800' : 'bg-cocoa/10 text-cocoa/70'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${filled ? 'bg-green-100 text-green-800' : 'bg-cocoa/10 text-cocoa/75'}`}>
                     {filled ? 'Đã có nội dung' : 'Chưa có nội dung'}
                   </span>
                 </li>

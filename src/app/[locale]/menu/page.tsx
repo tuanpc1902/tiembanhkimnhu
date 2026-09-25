@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactButtons } from '@/components/ContactButtons';
 import { MenuCard } from '@/components/MenuCard';
-import { firstString, intParam } from '@/lib/admin/form';
+import { firstString, intParam } from '@/lib/request-input';
 import { flattenCategoryTree, listCategoryTree } from '@/lib/content/categories';
-import { getMenuSections, MENU_SORTS, searchMenuItems, type MenuSort } from '@/lib/content/menu';
+import { getMenuSections, MENU_SORTS, searchMenuItems, type MenuSort } from '@/lib/content/menu-browse';
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
@@ -75,7 +75,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
           <p className="mt-10">{t('menu.noResults')}</p>
         ) : (
           <>
-            <p className="mt-6 text-sm text-cocoa/70">
+            <p className="mt-6 text-sm text-cocoa/75">
               {results.length} {t('menu.resultsCount')}
             </p>
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -89,7 +89,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
         <p className="mt-10">{t('menu.empty')}</p>
       ) : (
         <>
-          <nav className="mt-6 flex flex-wrap gap-2">
+          <nav aria-label={t('menu.categoriesNav')} className="mt-6 flex flex-wrap gap-2">
             {sections.map((s) => (
               <a key={s.categoryId} href={`#${s.slug}`} className="rounded-full border border-cocoa/20 px-4 py-1.5 text-sm hover:bg-butter">
                 {s.title}

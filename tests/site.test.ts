@@ -19,3 +19,11 @@ describe('site helpers', () => {
     expect(formatDate(Date.UTC(2026, 8, 24, 12), 'en')).toContain('2026');
   });
 });
+
+describe('formatDateTime', () => {
+  it('shows Vietnam time (UTC+7), short date and time', async () => {
+    const { formatDateTime } = await import('@/lib/site');
+    expect(formatDateTime(Date.UTC(2026, 8, 24, 17, 5), 'vi')).toMatch(/00:05/); // 25/09/2026 00:05 in Vietnam
+    expect(formatDateTime(Date.UTC(2026, 8, 24, 17, 5), 'vi')).toMatch(/25\/0?9\/(20)?26/);
+  });
+});

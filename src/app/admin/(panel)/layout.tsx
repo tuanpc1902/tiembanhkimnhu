@@ -40,7 +40,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="min-h-screen md:flex">
       <aside className="border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
         <p className="font-serif text-lg font-bold">Quản trị</p>
-        <p className="mb-4 truncate text-xs text-cocoa/60">{admin.email}</p>
+        <p className="mb-4 truncate text-xs text-cocoa/75">{admin.email}</p>
         <nav className="hidden flex-col gap-1 md:flex">{links}</nav>
         <AdminMobileNav>{links}</AdminMobileNav>
         <form action={logoutAction} className="mt-4">

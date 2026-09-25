@@ -47,7 +47,7 @@ export default async function PostPreviewPage({
       </div>
       <article className="rounded-2xl bg-cream p-6 md:p-10">
         <h1 className="text-4xl font-bold">{pick('title')}</h1>
-        {post.publishedAt && <p className="mt-2 text-sm text-cocoa/60">{formatDate(post.publishedAt, lang)}</p>}
+        {post.publishedAt && <p className="mt-2 text-sm text-cocoa/75">{formatDate(post.publishedAt, lang)}</p>}
         {post.coverImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/uploads/${post.coverImage}`} alt="" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" />

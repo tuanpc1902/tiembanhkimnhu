@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getConfig } from '@/lib/config';
 import { resolveUploadPath } from './path';
+import { forgetResizedImages } from './resize';
 import { UploadError, assertValidImage } from './validate';
 
 export async function saveImage(input: Uint8Array, opts: { uploadsDir?: string; now?: Date } = {}): Promise<string> {
@@ -28,4 +29,5 @@ export async function deleteImage(rel: string | null | undefined, uploadsDir?: s
   if (!rel) return;
   const abs = resolveUploadPath(rel, uploadsDir);
   if (abs) await fs.rm(abs, { force: true });
+  await forgetResizedImages(rel);
 }

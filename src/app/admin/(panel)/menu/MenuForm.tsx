@@ -35,7 +35,7 @@ export function MenuForm({ categories, item }: { categories: Array<{ id: number;
       <div>
         <label htmlFor="extraFiles" className={labelCls}>Ảnh phụ (xem ở trang chi tiết món)</label>
         <input id="extraFiles" name="extraFiles" type="file" accept="image/*" multiple className={inputCls} />
-        <p className="mt-1 text-xs text-cocoa/60">Chọn được nhiều ảnh cùng lúc, tối đa 12 ảnh phụ.</p>
+        <p className="mt-1 text-xs text-cocoa/75">Chọn được nhiều ảnh cùng lúc, tối đa 12 ảnh phụ.</p>
         {!!item?.extraImages?.length && (
           <ul className="mt-2 flex flex-wrap gap-3">
             {item.extraImages.map((rel) => (

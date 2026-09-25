@@ -48,7 +48,7 @@ export function BasketView({ locale, menuHref, contact, order, labels }: Props) 
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-cocoa/70">{labels.hint}</p>
+      <p className="text-sm text-cocoa/75">{labels.hint}</p>
       <ul className="divide-y divide-cocoa/10 rounded-2xl border border-cocoa/10 bg-white">
         {lines.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
@@ -77,10 +77,10 @@ export function BasketView({ locale, menuHref, contact, order, labels }: Props) 
       {amount > 0 && (
         <p className="text-lg font-semibold">
           {labels.total}: {money(amount)}
-          {hasUnpriced && <span className="text-sm font-normal text-cocoa/70"> + {labels.unpriced}</span>}
+          {hasUnpriced && <span className="text-sm font-normal text-cocoa/75"> + {labels.unpriced}</span>}
         </p>
       )}
-      <p className="text-sm text-cocoa/70">{labels.note}</p>
+      <p className="text-sm text-cocoa/75">{labels.note}</p>
       <div className="flex flex-wrap gap-3">
         {contact.zalo && (
           <button type="button" onClick={copyAndOpenZalo} className="rounded-full bg-cocoa px-5 py-2 text-sm font-semibold text-cream hover:bg-caramel-dark">
@@ -97,7 +97,7 @@ export function BasketView({ locale, menuHref, contact, order, labels }: Props) 
             {labels.email}
           </a>
         )}
-        <button type="button" onClick={clear} className="px-3 py-2 text-sm text-cocoa/70 underline">
+        <button type="button" onClick={clear} className="px-3 py-2 text-sm text-cocoa/75 underline">
           {labels.clear}
         </button>
       </div>

@@ -3,9 +3,10 @@ import { resetDbForTests } from '@/db/client';
 import { ValidationError } from '@/lib/content/translations';
 import { saveCategory } from '@/lib/content/categories';
 import {
-  saveMenuItem, listMenuItems, getMenuSections, listMenuItemsAdmin, getMenuItemForEdit,
-  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, listMenuNeedingEnglish, saveMenuItemEnglish, getCategoryTiles, type MenuItemInput,
+  saveMenuItem, listMenuItems, listMenuItemsAdmin, getMenuItemForEdit,
+  deleteMenuItem, reorderMenuItems, findMenuItemByName, bulkUpdateMenuItems, listMenuNeedingEnglish, saveMenuItemEnglish, type MenuItemInput,
 } from '@/lib/content/menu';
+import { getCategoryTiles, getMenuSections } from '@/lib/content/menu-browse';
 
 let catA: number;
 let catB: number;

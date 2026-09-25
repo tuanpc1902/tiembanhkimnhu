@@ -7,7 +7,7 @@ import { MenuCard } from '@/components/MenuCard';
 import { ShareButtons } from '@/components/ShareButtons';
 import { AddToBasketButton } from '@/components/basket/AddToBasketButton';
 import { getConfig } from '@/lib/config';
-import { getMenuItemDetail, listRelatedMenuItems } from '@/lib/content/menu';
+import { getMenuItemDetail, listRelatedMenuItems } from '@/lib/content/menu-browse';
 import { getSettings } from '@/lib/content/settings';
 import { jsonLdString } from '@/lib/json-ld';
 import { resolveLocale } from '@/lib/i18n/route';

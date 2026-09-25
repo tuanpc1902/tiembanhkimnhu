@@ -58,7 +58,7 @@ export function ContactForm({ locale, labels }: Props) {
           <input id="cf-email" name="email" type="email" maxLength={200} autoComplete="email" className={input} />
         </div>
       </div>
-      <p className="-mt-2 text-xs text-cocoa/60">{labels.reach}</p>
+      <p className="-mt-2 text-xs text-cocoa/75">{labels.reach}</p>
       <div>
         <label htmlFor="cf-message" className="text-sm font-semibold">
           {labels.message}

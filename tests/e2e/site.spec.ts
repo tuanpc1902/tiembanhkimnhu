@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import { E2E_ENV } from './env';
 
@@ -23,6 +24,7 @@ async function publishPost(page: Page, title: string) {
 }
 
 test('visitor lands on Vietnamese, can switch to English and browse the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // the inline navigation bar only shows from 1440px; below that it is in the ☰ menu
   await page.goto('/');
   await expect(page).toHaveURL(/\/vi$/);
   await expect(page.getByRole('link', { name: 'Thực đơn' }).first()).toBeVisible();
@@ -111,6 +113,7 @@ test('an admin edit of the English name appears on the public English menu', asy
 });
 
 test('an admin edit of a UI string shows on the site and can be reverted', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // inline navigation bar (see the first test)
   await login(page);
   await page.goto('/admin/translations');
   const field = page.getByLabel('nav.gallery tiếng Việt', { exact: true });
@@ -671,6 +674,66 @@ test('no public or admin page is wider than the screen at phone, tablet and lapt
       }
     }
   }
+});
+
+test('key public and admin pages have no WCAG 2.2 AA violations (axe)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const audit = async (path: string) => {
+    await page.goto(path);
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(
+      violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`),
+      path,
+    ).toEqual([]);
+  };
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/vi', '/en', '/vi/menu', '/vi/contact', '/vi/basket', '/vi/search?q=tiramisu', '/vi/news']) await audit(path);
+  }
+  await login(page);
+  for (const path of ['/admin', '/admin/menu', '/admin/menu/new', '/admin/news/new', '/admin/settings', '/admin/messages', '/admin/pages', '/admin/account']) await audit(path);
+});
+
+test('uploaded photos are offered in several sizes and the small copy is really smaller', async ({ page }) => {
+  await login(page);
+  await page.goto('/admin/gallery');
+  const buffer = await sharp({ create: { width: 1500, height: 1000, channels: 3, background: '#c68b4b' } })
+    .composite([{ input: randomBytes(1500 * 1000 * 3), raw: { width: 1500, height: 1000, channels: 3 } }])
+    .png()
+    .toBuffer();
+  await page.setInputFiles('#files', { name: 'big.png', mimeType: 'image/png', buffer });
+  await page.getByRole('button', { name: 'Tải lên' }).click();
+  await expect(page.getByText('Đã thêm 1 ảnh.')).toBeVisible();
+
+  await page.goto('/vi/gallery');
+  await expect(page.locator('img[srcset*="?w=320"]').first()).toBeVisible();
+  // Other tests may have left tiny photos in the gallery: look for the big one uploaded here.
+  const originals = await page.locator('img[srcset*="?w=320"]').evaluateAll((els) => els.map((e) => (e.getAttribute('srcset') ?? '').split(',')[0].trim().split('?')[0]));
+  let checked = false;
+  for (const original of originals) {
+    const full = await page.request.get(original);
+    if ((await full.body()).length < 100_000) continue;
+    const small = await page.request.get(original + '?w=320');
+    expect(small.status()).toBe(200);
+    expect((await small.body()).length).toBeLessThan((await full.body()).length / 2);
+    expect((await page.request.get(original + '?w=321')).status()).toBe(200); // an unlisted width falls back to the original
+    checked = true;
+    break;
+  }
+  expect(checked, 'a large uploaded photo was found and compared').toBe(true);
+});
+
+test('public pages send a Content-Security-Policy and permissions policy, and the contact map is not blocked by it', async ({ page, request }) => {
+  const res = await request.get('/vi');
+  expect(res.headers()['content-security-policy']).toContain("object-src 'none'");
+  expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'self'");
+  expect(res.headers()['permissions-policy']).toContain('camera=()');
+  const violations: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && /content security policy/i.test(m.text()) && violations.push(m.text().slice(0, 160)));
+  await page.goto('/vi/contact');
+  await expect(page.locator('iframe[title="Vị trí trên bản đồ"]')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(violations).toEqual([]);
 });
 
 test.describe('phone width (layout)', () => {
