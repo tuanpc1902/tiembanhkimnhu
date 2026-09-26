@@ -14,6 +14,15 @@ export function addLine(lines: BasketLine[], item: Omit<BasketLine, 'qty'>): Bas
   return lines.length >= MAX_LINES ? lines : [...lines, { ...item, qty: 1 }];
 }
 
+/** Adds the lines of an earlier order to the basket: quantities are summed, and the size limits still hold. */
+export function mergeLines(lines: BasketLine[], extra: BasketLine[]): BasketLine[] {
+  return extra.reduce((acc, l) => {
+    const found = acc.find((x) => x.id === l.id);
+    if (found) return acc.map((x) => (x.id === l.id ? { ...x, qty: clampQty(x.qty + l.qty) } : x));
+    return acc.length >= MAX_LINES ? acc : [...acc, { ...l, qty: clampQty(l.qty) }];
+  }, lines);
+}
+
 export function setQty(lines: BasketLine[], id: number, qty: number): BasketLine[] {
   if (!Number.isFinite(qty) || qty < 1) return removeLine(lines, id);
   return lines.map((l) => (l.id === id ? { ...l, qty: clampQty(qty) } : l));

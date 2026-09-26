@@ -85,7 +85,7 @@ describe('registerAction', () => {
   });
 
   it('reports problems in the visitor language and creates nothing', async () => {
-    expect((await signUp({ password: 'short' }))?.error).toMatch(/10 ký tự/);
+    expect((await signUp({ password: 'short' }))?.error).toMatch(/8 ký tự/);
     expect((await signUp({ locale: 'en', email: 'not-an-email' }))?.error).toMatch(/email/i);
     expect((await signUp({ email: 'owner@example.com' }))?.error).toMatch(/đã được dùng/);
     expect(findCustomerByEmail('lan@example.com')).toBeUndefined();

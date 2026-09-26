@@ -9,7 +9,7 @@ export function findAdminByEmail(email: string) {
 }
 
 export async function ensureAdmin(email: string, password: string): Promise<{ created: boolean }> {
-  if (password.length < 10) throw new Error('ADMIN_PASSWORD must be at least 10 characters.');
+  if (password.length < 8) throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
   const normalized = email.trim().toLowerCase();
   const passwordHash = await hashPassword(password);
   const db = getDb();

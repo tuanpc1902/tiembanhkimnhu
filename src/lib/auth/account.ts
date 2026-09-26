@@ -19,7 +19,7 @@ export function resetAccountLimiter(): void {
  */
 export async function changePassword(input: { userId: number; current: string; next: string; keepToken?: string }): Promise<void> {
   // Cheap checks on the new password come first: typos there must not use up attempts meant to stop guessing.
-  if (input.next.length < 10) throw new ValidationError('Mật khẩu mới cần ít nhất 10 ký tự.');
+  if (input.next.length < 8) throw new ValidationError('Mật khẩu mới cần ít nhất 8 ký tự.');
   if (input.next === input.current) throw new ValidationError('Mật khẩu mới phải khác mật khẩu hiện tại.');
 
   const key = String(input.userId);

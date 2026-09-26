@@ -36,7 +36,7 @@ export default async function BasketPage({ params }: Props) {
           subject: t('basket.msgSubject'),
         }}
         customer={customer ? { name: customer.name, phone: customer.phone, address: customer.address, email: customer.email } : null}
-        links={{ login: `${localePath(locale, '/login')}?next=${back}`, register: `${localePath(locale, '/register')}?next=${back}`, orders: localePath(locale, '/account/orders') }}
+        links={{ login: `${localePath(locale, '/login')}?next=${back}`, register: `${localePath(locale, '/register')}?next=${back}`, orders: localePath(locale, '/account/orders'), track: localePath(locale, '/track') }}
         checkout={{
           title: t('checkout.title'),
           guestHint: t('checkout.guestHint'),
@@ -44,6 +44,12 @@ export default async function BasketPage({ params }: Props) {
           name: t('checkout.name'),
           phone: t('checkout.phone'),
           address: t('checkout.address'),
+          fulfilment: t('checkout.fulfilment'),
+          pickup: t('checkout.pickup'),
+          delivery: t('checkout.delivery'),
+          neededAt: t('checkout.neededAt'),
+          neededAtHint: t('checkout.neededAtHint'),
+          track: t('checkout.track'),
           note: t('checkout.note'),
           place: t('checkout.place'),
           placing: t('checkout.placing'),

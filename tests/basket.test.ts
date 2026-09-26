@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAX_LINE_QTY, addLine, basketCount, basketTotal, orderMessage, parseBasket, removeLine, setQty, type BasketLine } from '@/lib/basket';
+import { MAX_LINE_QTY, addLine, basketCount, mergeLines, basketTotal, orderMessage, parseBasket, removeLine, setQty, type BasketLine } from '@/lib/basket';
 
 const tiramisu: Omit<BasketLine, 'qty'> = { id: 1, name: 'Tiramisu Premium', price: 135000 };
 const bento: Omit<BasketLine, 'qty'> = { id: 2, name: 'Bento Mèo', price: 0 };
@@ -30,6 +30,21 @@ describe('basket lines', () => {
     expect(basketCount(b)).toBe(4);
     expect(basketTotal(b)).toEqual({ amount: 405000, hasUnpriced: true });
     expect(basketTotal([])).toEqual({ amount: 0, hasUnpriced: false });
+  });
+});
+
+describe('mergeLines (order again)', () => {
+  it('adds the quantities of an earlier order to what is already in the basket', () => {
+    const current: BasketLine[] = [{ ...tiramisu, qty: 2 }];
+    const merged = mergeLines(current, [{ ...tiramisu, qty: 3 }, { ...bento, qty: 1 }]);
+    expect(merged).toEqual([{ ...tiramisu, qty: 5 }, { ...bento, qty: 1 }]);
+    expect(current[0].qty).toBe(2); // the input is not changed
+  });
+
+  it('keeps quantities and the number of lines within the limits', () => {
+    expect(mergeLines([{ ...tiramisu, qty: 90 }], [{ ...tiramisu, qty: 50 }])[0].qty).toBe(MAX_LINE_QTY);
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, name: `Món ${i}`, price: 1000, qty: 1 }));
+    expect(mergeLines([], many)).toHaveLength(50);
   });
 });
 

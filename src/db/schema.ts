@@ -178,6 +178,8 @@ export const favourites = sqliteTable(
 
 export const ORDER_STATUSES = ['new', 'confirmed', 'done', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const FULFILMENTS = ['pickup', 'delivery'] as const;
+export type Fulfilment = (typeof FULFILMENTS)[number];
 
 /** An order request from the basket. Prices are copied at order time; the shop confirms them with the customer. */
 export const orders = sqliteTable('orders', {
@@ -192,6 +194,11 @@ export const orders = sqliteTable('orders', {
   hasUnpriced: integer('has_unpriced', { mode: 'boolean' }).notNull().default(false),
   status: text('status', { enum: ORDER_STATUSES }).notNull().default('new'),
   locale: text('locale').notNull().default('vi'),
+  fulfilment: text('fulfilment', { enum: FULFILMENTS }).notNull().default('pickup'),
+  /** When the customer wants the cake (UTC ms), if they said. */
+  neededAt: integer('needed_at'),
+  /** Written by the shop only; never shown to the customer. */
+  staffNote: text('staff_note').notNull().default(''),
   createdAt: integer('created_at').notNull(),
 });
 

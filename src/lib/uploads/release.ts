@@ -1,6 +1,7 @@
-import { and, eq, like } from 'drizzle-orm';
+import { and, eq, inArray, like } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { galleryImages, menuItemImages, menuItems, pageTranslations, posts, postTranslations, shopSettings } from '@/db/schema';
+import { IMAGE_KEYS } from '@/lib/content/settings';
 import { deleteImage } from './process';
 
 /** Uploads are content-addressed: identical photos share one file, so several rows may reference it. */
@@ -14,11 +15,11 @@ export function isImageReferenced(rel: string): boolean {
     !!db.select({ id: postTranslations.postId }).from(postTranslations).where(like(postTranslations.body, `%/uploads/${rel}%`)).get() ||
     !!db.select({ id: pageTranslations.pageId }).from(pageTranslations).where(like(pageTranslations.body, `%/uploads/${rel}%`)).get() ||
     !!db.select({ id: galleryImages.id }).from(galleryImages).where(eq(galleryImages.image, rel)).get() ||
-    !!db.select({ key: shopSettings.key }).from(shopSettings).where(and(eq(shopSettings.key, 'heroImage'), eq(shopSettings.value, rel))).get()
+    !!db.select({ key: shopSettings.key }).from(shopSettings).where(and(inArray(shopSettings.key, [...IMAGE_KEYS]), eq(shopSettings.value, rel))).get()
   );
 }
 
-/** Deletes the file only when no menu item, post cover, page/post body, gallery entry or hero image still uses it. */
+/** Deletes the file only when no menu item, post cover, page/post body, gallery entry, hero image, logo or favicon still uses it. */
 export async function releaseImage(rel: string | null | undefined): Promise<void> {
   if (!rel || isImageReferenced(rel)) return;
   await deleteImage(rel);

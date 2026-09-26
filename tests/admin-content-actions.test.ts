@@ -193,6 +193,30 @@ describe('page and settings actions', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 
+  it('uploads and removes the logo and the favicon independently of each other and of the hero image', async () => {
+    await saveSettingsAction(undefined, form({ logoFile: await pngFile('#f00'), faviconFile: await pngFile('#0f0') }));
+    const s = getSettings('vi');
+    expect(s.logo).toMatch(/[.]webp$/);
+    expect(s.favicon).toMatch(/[.]webp$/);
+    expect(s.heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(2);
+
+    await saveSettingsAction(undefined, form({ removeLogo: 'on' }));
+    expect(getSettings('vi')).toMatchObject({ logo: '', favicon: s.favicon });
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ removeFavicon: 'on' }));
+    expect(getSettings('vi').favicon).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('saves nothing and leaves no stray file when one of several pictures is not an image', async () => {
+    const r = await saveSettingsAction(undefined, form({ logoFile: await pngFile('#f00'), faviconFile: new File(['<svg/>'], 'a.png', { type: 'image/png' }) }));
+    expect(r).toHaveProperty('error');
+    expect(getSettings('vi')).toMatchObject({ logo: '', favicon: '' });
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('lets an explicit removal win when a file is still selected in the form', async () => {
     await saveSettingsAction(undefined, form({ heroFile: await pngFile('#f00') }));
     expect(uploadedFiles()).toHaveLength(1);

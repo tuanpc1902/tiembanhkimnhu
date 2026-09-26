@@ -11,6 +11,7 @@ import { CUSTOMER_COOKIE, deleteCustomerSession } from '@/lib/customer/session';
 import { ValidationError } from '@/lib/content/translations';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/locales';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { cancelOwnOrder } from '@/lib/orders';
 import { str } from '@/lib/request-input';
 
 const localeOf = (fd: FormData): Locale => {
@@ -81,4 +82,16 @@ export async function toggleFavouriteAction(menuItemId: number): Promise<boolean
   } catch {
     return null;
   }
+}
+
+/** "Cancel order" on the order history: only the customer's own orders, and only while the shop has not confirmed them. */
+export async function cancelOrderAction(fd: FormData): Promise<void> {
+  const locale = localeOf(fd);
+  const customer = await requireCustomer(locale, `/${locale}/account/orders`);
+  try {
+    cancelOwnOrder(Number(str(fd, 'orderId')), customer.customerId);
+  } catch (e) {
+    if (!(e instanceof ValidationError)) throw e; // already handled by the shop, or not theirs: the list below shows the truth
+  }
+  revalidatePath(`/${locale}/account/orders`);
 }

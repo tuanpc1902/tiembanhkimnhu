@@ -6,7 +6,9 @@ import { LOCALES, type Locale } from '@/lib/i18n/locales';
 import { isUploadPath } from '@/lib/uploads/path';
 import { normalizeTranslations, toTranslationInput, ValidationError, type TranslationInput } from './translations';
 
-export const PLAIN_KEYS = ['phone', 'email', 'zalo', 'facebook', 'facebookBao', 'tiktok', 'address', 'mapLink', 'seasonalBannerEnabled', 'heroImage'] as const;
+export const PLAIN_KEYS = ['phone', 'email', 'zalo', 'facebook', 'facebookBao', 'tiktok', 'address', 'mapLink', 'seasonalBannerEnabled', 'heroImage', 'logo', 'favicon'] as const;
+/** Settings that hold an uploaded picture (a path under /uploads); they are kept by the upload form, not typed in. */
+export const IMAGE_KEYS = ['heroImage', 'logo', 'favicon'] as const;
 export const TEXT_KEYS = ['tagline', 'aboutText', 'openingHours', 'deliveryNote', 'certifications', 'seasonalBannerTitle', 'seasonalBannerText', 'topBar', 'companyInfo', 'deliveryPartners', 'deliveryPolicy', 'highlights'] as const;
 export type PlainKey = (typeof PLAIN_KEYS)[number];
 export type TextKey = (typeof TEXT_KEYS)[number];
@@ -16,7 +18,7 @@ export type SettingsInput = { plain: Record<PlainKey, string>; text: Record<Text
 const URL_KEYS: PlainKey[] = ['zalo', 'facebook', 'facebookBao', 'tiktok', 'mapLink'];
 const LABELS: Record<PlainKey, string> = {
   phone: 'Điện thoại', email: 'Email', zalo: 'Zalo', facebook: 'Facebook (fanpage tiệm)', facebookBao: 'Facebook (fanpage bánh bao)', tiktok: 'TikTok',
-  address: 'Địa chỉ', mapLink: 'Liên kết bản đồ', seasonalBannerEnabled: 'Banner theo mùa', heroImage: 'Ảnh trang chủ',
+  address: 'Địa chỉ', mapLink: 'Liên kết bản đồ', seasonalBannerEnabled: 'Banner theo mùa', heroImage: 'Ảnh trang chủ', logo: 'Logo', favicon: 'Biểu tượng tab trình duyệt',
 };
 
 export function isHttpUrl(value: string): boolean {
@@ -37,8 +39,10 @@ function validatePlain(plain: Record<PlainKey, string>): void {
     const v = plain[key].trim();
     if (v && !isHttpUrl(v)) throw new ValidationError(`${LABELS[key]} phải là đường dẫn bắt đầu bằng http:// hoặc https://.`);
   }
-  const hero = plain.heroImage.trim();
-  if (hero && !isUploadPath(hero)) throw new ValidationError('Ảnh trang chủ không hợp lệ.');
+  for (const key of IMAGE_KEYS) {
+    const path = plain[key].trim();
+    if (path && !isUploadPath(path)) throw new ValidationError(`${LABELS[key]} không hợp lệ.`);
+  }
   const phone = plain.phone.trim();
   if (phone && !/^[0-9+().\s-]{6,20}$/.test(phone)) throw new ValidationError('Số điện thoại không hợp lệ.');
   const email = plain.email.trim();

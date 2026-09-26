@@ -27,6 +27,12 @@ Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt
 | U12 | Khách đăng ký/đăng nhập, xem lịch sử đơn, lưu yêu thích, điền sẵn thông tin | tài khoản tuỳ chọn; xoá được tài khoản | `customers.test.ts`, e2e "shopper can register" |
 | U13 | Admin đăng nhập ở form chung thì vào thẳng `/admin`; đường dẫn `next` chỉ nhận trang trong site | | `safe-next.test.ts`, e2e "one sign-in form" |
 | U14 | Chủ tiệm xem và xử lý đơn (Mới → Đã xác nhận → Hoàn tất/Huỷ), thấy số đơn mới | | e2e "guest can send" |
+| U15 | Khách chọn nhận tại tiệm hay giao tận nơi và ngày giờ cần bánh (không bắt buộc) | giao tận nơi cần địa chỉ; ngày giờ phải từ bây giờ đến 1 năm tới; sai thì báo lỗi và giữ dữ liệu đã nhập | `order-fulfilment.test.ts`, e2e "pickup or delivery", "date in the past" |
+| U16 | Khách (kể cả không đăng nhập) tra cứu đơn bằng mã + số điện thoại và tự huỷ khi tiệm chưa xác nhận | không lộ địa chỉ/ghi chú nội bộ; sai mã và sai số điện thoại cho cùng một thông báo; giới hạn 10 lần/15 phút/IP | `order-fulfilment.test.ts`, `track-action.test.ts`, e2e "pickup or delivery" |
+| U17 | Khách đăng nhập đặt lại đơn cũ (giá và tên hiện tại) và huỷ đơn mới gửi | món đã ngừng bán bị bỏ qua và có báo | `basket.test.ts` (mergeLines), e2e "reset a shopper password" |
+| U18 | Chủ tiệm xem lịch làm bánh (đơn đang chờ, cần sớm nhất lên đầu), ghi chú nội bộ, in đơn, tải CSV | CSV mở đúng tiếng Việt trong Excel; công thức (`=`, `+`, `-`, `@`) trong tên/ghi chú bị vô hiệu | `admin-orders.test.ts`, `admin-guard-coverage.test.ts`, e2e "pickup or delivery" |
+| U19 | Chủ tiệm quản lý tài khoản khách: tìm, xem số đơn, đặt mật khẩu mới cho khách quên, xoá tài khoản | mật khẩu mới theo cùng quy tắc (8–72 byte); khách bị đăng xuất mọi thiết bị | `customers-admin.test.ts`, e2e "reset a shopper password" |
+| U20 | Chủ tiệm tự đặt logo và biểu tượng tab (favicon) | logo hiện ở đầu trang và trong JSON-LD; ảnh không còn dùng thì bị xoá khỏi ổ đĩa | `settings.test.ts`, `release-image.test.ts`, `admin-content-actions.test.ts`, `seo.test.ts` |
 
 ## Phi chức năng
 - Responsive từ 320px, không tràn/đè: `scripts/check-layout.mjs` (12 độ rộng) + e2e (320–1600px).
@@ -37,4 +43,4 @@ Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt
 - Trình duyệt: Chromium, Firefox, WebKit (Playwright); iOS Safari thật chưa kiểm.
 
 ## Ngoài phạm vi (hiện tại)
-Thanh toán online, quên mật khẩu qua email, đánh giá/bình luận, đồng bộ giỏ hàng giữa các thiết bị.
+Thanh toán online, email xác nhận đơn và quên mật khẩu qua email (cần dịch vụ gửi mail; hiện chủ tiệm đặt lại mật khẩu cho khách), đánh giá/bình luận, đồng bộ giỏ hàng giữa các thiết bị, thông báo đơn mới qua Zalo/SMS (hiện chỉ có số đơn mới trong admin).

@@ -12,7 +12,7 @@ export type PlaceOrderResult =
   | { ok: true; code: string; total: number; hasUnpriced: boolean; signedIn: boolean }
   | { ok: false; error: string };
 
-const CODES = new Set(['name', 'phone', 'address', 'note', 'empty', 'lines', 'unavailable', 'limited']);
+const CODES = new Set(['name', 'phone', 'address', 'note', 'empty', 'lines', 'unavailable', 'fulfilment', 'date', 'limited']);
 
 /**
  * Sends the basket as an order request, with or without an account. The payload comes straight from the browser, so its
@@ -38,6 +38,8 @@ export async function placeOrderAction(payload: unknown): Promise<PlaceOrderResu
         name: text(p.name, 200),
         phone: text(p.phone, 50),
         address: text(p.address, 1000),
+        fulfilment: text(p.fulfilment, 20),
+        neededAt: text(p.neededAt, 40),
         note: text(p.note, 2000),
         locale,
         customerId: customer?.customerId ?? null,

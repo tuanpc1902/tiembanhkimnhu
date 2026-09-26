@@ -52,6 +52,22 @@ describe('releaseImage', () => {
     expect(exists(rel)).toBe(false);
   });
 
+  it('does not delete a file that is the shop logo or favicon', async () => {
+    for (const key of ['logo', 'favicon'] as const) {
+      const png = new Uint8Array(await sharp({ create: { width: 8, height: 8, channels: 3, background: key === 'logo' ? '#345' : '#543' } }).png().toBuffer());
+      const rel = await saveImage(png);
+      const s = getSettingsForEdit();
+      s.plain[key] = rel;
+      saveSettings(s);
+      await releaseImage(rel);
+      expect(exists(rel), key).toBe(true);
+      s.plain[key] = '';
+      saveSettings(s);
+      await releaseImage(rel);
+      expect(exists(rel), key).toBe(false);
+    }
+  });
+
   it('removes a file nothing references and ignores null', async () => {
     const png = new Uint8Array(await sharp({ create: { width: 9, height: 9, channels: 3, background: '#def' } }).png().toBuffer());
     const rel = await saveImage(png);

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { placeOrderAction } from '@/app/[locale]/basket/actions';
 import { basketTotal, orderMessage, MAX_LINE_QTY, type OrderLabels } from '@/lib/basket';
 import type { Locale } from '@/lib/i18n/locales';
@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/site';
 import { useBasket } from './useBasket';
 
 type CheckoutLabels = Record<
-  'title' | 'guestHint' | 'signedInAs' | 'name' | 'phone' | 'address' | 'note' | 'place' | 'placing' | 'doneTitle' | 'doneText' | 'viewOrders' | 'orderCode' | 'orDirect' | 'signIn' | 'register',
+  'title' | 'guestHint' | 'signedInAs' | 'name' | 'phone' | 'address' | 'fulfilment' | 'pickup' | 'delivery' | 'neededAt' | 'neededAtHint' | 'track' | 'note' | 'place' | 'placing' | 'doneTitle' | 'doneText' | 'viewOrders' | 'orderCode' | 'orDirect' | 'signIn' | 'register',
   string
 >;
 
@@ -22,11 +22,13 @@ type Props = {
   checkout: CheckoutLabels;
   /** Details of the signed-in shopper, used to fill the form in; null for guests. */
   customer: { name: string; phone: string; address: string; email: string } | null;
-  links: { login: string; register: string; orders: string };
+  links: { login: string; register: string; orders: string; track: string };
 };
 
 type Placed = { code: string; total: number; hasUnpriced: boolean; signedIn: boolean; message: string };
 
+const noSubscribe = () => () => {};
+const vietnamNow = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 16);
 const btn = 'rounded-full border border-cocoa/30 px-5 py-2 text-sm font-semibold hover:bg-butter';
 const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-white px-4 py-2.5';
 
@@ -36,6 +38,9 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [fulfilment, setFulfilment] = useState<'pickup' | 'delivery'>('pickup');
+  // Earliest date the picker offers, in Vietnam time (UTC+7). The server has no "now" for the visitor, so it renders none and the browser adds it.
+  const earliest = useSyncExternalStore(noSubscribe, vietnamNow, () => undefined);
   const money = (n: number) => formatPrice(n, locale) ?? '';
 
   async function copyAndOpenZalo(text: string) {
@@ -83,6 +88,9 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
               {checkout.register}
             </Link>
           )}
+          <Link href={links.track} className="px-3 py-2 text-sm text-cocoa/75 underline">
+            {checkout.track}
+          </Link>
           <Link href={menuHref} className="px-3 py-2 text-sm text-cocoa/75 underline">
             {labels.browse}
           </Link>
@@ -117,6 +125,8 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
         name: text('name'),
         phone: text('phone'),
         address: text('address'),
+        fulfilment,
+        neededAt: text('neededAt'),
         note: text('note'),
         lines: lines.map((l) => ({ id: l.id, qty: l.qty })), // no prices: the server reads them from the menu
       });
@@ -198,11 +208,33 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
             <input id="co-phone" name="phone" type="tel" required maxLength={20} autoComplete="tel" defaultValue={customer?.phone ?? ''} className={control} />
           </div>
         </div>
-        <div>
-          <label htmlFor="co-address" className="text-sm font-semibold">
-            {checkout.address}
-          </label>
-          <input id="co-address" name="address" maxLength={300} autoComplete="street-address" defaultValue={customer?.address ?? ''} className={control} />
+        <fieldset>
+          <legend className="text-sm font-semibold">{checkout.fulfilment}</legend>
+          <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+            {(['pickup', 'delivery'] as const).map((v) => (
+              <label key={v} className="flex items-center gap-2 text-sm">
+                <input type="radio" name="fulfilment" value={v} checked={fulfilment === v} onChange={() => setFulfilment(v)} className="size-4 accent-caramel-dark" />
+                {checkout[v]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="co-address" className="text-sm font-semibold">
+              {checkout.address}
+            </label>
+            <input id="co-address" name="address" required={fulfilment === 'delivery'} maxLength={300} autoComplete="street-address" defaultValue={customer?.address ?? ''} className={control} />
+          </div>
+          <div>
+            <label htmlFor="co-needed" className="text-sm font-semibold">
+              {checkout.neededAt}
+            </label>
+            <input id="co-needed" name="neededAt" type="datetime-local" min={earliest} aria-describedby="co-needed-hint" className={control} />
+            <p id="co-needed-hint" className="mt-1 text-xs text-cocoa/75">
+              {checkout.neededAtHint}
+            </p>
+          </div>
         </div>
         <div>
           <label htmlFor="co-note" className="text-sm font-semibold">

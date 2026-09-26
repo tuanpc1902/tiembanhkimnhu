@@ -4,7 +4,7 @@ import { listPages } from '@/lib/content/pages';
 import { splitLines } from '@/lib/content/text-lines';
 import { telHref, type Settings } from '@/lib/content/settings';
 import { makeT } from '@/lib/i18n/ui-strings';
-import { pageHref, SHOP_NAME } from '@/lib/site';
+import { localePath, pageHref, SHOP_NAME } from '@/lib/site';
 
 const linkCls = 'underline-offset-2 hover:underline';
 
@@ -77,6 +77,11 @@ export function SiteFooter({ locale, settings }: { locale: Locale; settings: Set
               </a>
             </p>
           )}
+          <p className="pt-2">
+            <Link className={`${linkCls} font-semibold`} href={localePath(locale, '/track')}>
+              {t('checkout.track')}
+            </Link>
+          </p>
           <div className="flex flex-col gap-1.5 pt-2">{social.filter(([href]) => href).map(([href, label]) => external(href, label))}</div>
         </div>
         {info.length > 0 && (

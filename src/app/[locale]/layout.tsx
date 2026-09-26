@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
   const description = [settings.tagline, settings.deliveryNote].filter(Boolean).join('. ') || SHOP_NAME;
   return {
     metadataBase: new URL(getConfig().siteUrl),
+    // The owner's own tab icon; without one the default favicon.ico applies.
+    ...(settings.favicon ? { icons: { icon: [{ url: `/uploads/${settings.favicon}?w=320`, type: 'image/webp', sizes: 'any' }] } } : {}),
     title: { default: SHOP_NAME, template: `%s · ${SHOP_NAME}` },
     description,
     openGraph: {

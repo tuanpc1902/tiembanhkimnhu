@@ -16,7 +16,7 @@ describe('the account area is closed to anyone who is not a signed-in shopper', 
 
   it('every account action that changes data checks the session (the sign-out and favourite toggles handle it themselves)', () => {
     const source = Object.values(accountActions).join('\n');
-    for (const name of ['saveProfileAction', 'changePasswordAction', 'deleteAccountAction']) {
+    for (const name of ['saveProfileAction', 'changePasswordAction', 'deleteAccountAction', 'cancelOrderAction']) {
       const body = source.slice(source.indexOf(`export async function ${name}`));
       expect(body.slice(0, body.indexOf('\n}\n')), name).toContain('requireCustomer(');
     }

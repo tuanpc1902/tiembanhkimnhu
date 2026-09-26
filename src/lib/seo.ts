@@ -11,7 +11,7 @@ export function alternatesFor(siteUrl: string, locale: Locale, path: string) {
   };
 }
 
-type ShopDetails = { phone: string; email: string; address: string; facebook: string; facebookBao: string; tiktok: string; zalo: string; heroImage: string };
+type ShopDetails = { phone: string; email: string; address: string; facebook: string; facebookBao: string; tiktok: string; zalo: string; heroImage: string; logo?: string };
 
 /** schema.org Bakery description for the home page; fields the owner has not filled in are left out. */
 export function localBusinessJsonLd(siteUrl: string, locale: Locale, name: string, s: ShopDetails) {
@@ -21,6 +21,7 @@ export function localBusinessJsonLd(siteUrl: string, locale: Locale, name: strin
     '@type': 'Bakery',
     name,
     url: absoluteUrl(siteUrl, localePath(locale)),
+    ...(s.logo ? { logo: absoluteUrl(siteUrl, `/uploads/${s.logo}`) } : {}),
     ...(s.heroImage ? { image: absoluteUrl(siteUrl, `/uploads/${s.heroImage}`) } : {}),
     ...(s.phone ? { telephone: s.phone } : {}),
     ...(s.email ? { email: s.email } : {}),

@@ -12,7 +12,7 @@ export type Customer = typeof customers.$inferSelect;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_RE = /^[0-9+().\s-]{6,20}$/;
-const PASSWORD_MIN = 10;
+const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after 72 bytes: refuse rather than silently truncate
 
 let registerLimiter = createRateLimiter({ max: 5, windowMs: 60 * 60 * 1000 });
@@ -23,7 +23,7 @@ export function resetCustomerLimiters(): void {
   passwordLimiter = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
 }
 
-function checkPassword(password: string): void {
+export function checkPassword(password: string): void {
   if (password.length < PASSWORD_MIN || Buffer.byteLength(password) > PASSWORD_MAX_BYTES) {
     throw new ValidationError(`Mật khẩu cần từ ${PASSWORD_MIN} ký tự (tối đa ${PASSWORD_MAX_BYTES} byte).`, 'password');
   }

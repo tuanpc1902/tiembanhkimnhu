@@ -47,6 +47,11 @@ describe('localBusinessJsonLd', () => {
     expect(ld).not.toHaveProperty('sameAs');
     expect(ld.image).toBe('https://tiembanhkimnhu.com/uploads/2026/09/0123456789abcdef.webp');
   });
+
+  it('names the logo when the owner has uploaded one', () => {
+    expect(localBusinessJsonLd(SITE, 'vi', 'Shop', { ...settings, logo: '2026/09/aaaaaaaaaaaaaaaa.webp' }).logo).toBe('https://tiembanhkimnhu.com/uploads/2026/09/aaaaaaaaaaaaaaaa.webp');
+    expect(localBusinessJsonLd(SITE, 'vi', 'Shop', settings)).not.toHaveProperty('logo');
+  });
 });
 
 describe('sitemap', () => {

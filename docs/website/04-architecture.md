@@ -10,7 +10,9 @@ src/lib/content/    truy vấn + quy tắc nghiệp vụ (menu, menu-browse, pos
 src/lib/uploads/    lưu/ phục vụ ảnh (path, process, resize, release)
 src/lib/auth/       mật khẩu, phiên admin, rate limit, đăng nhập chung (`attemptSignIn`)
 src/lib/customer/   tài khoản khách: accounts, session (bảng + cookie riêng), favourites, current (đọc phiên từ cookie)
-src/lib/orders.ts   đặt hàng (giá đọc từ DB), lịch sử, danh sách/trạng thái cho admin
+src/lib/orders.ts   đặt hàng (giá đọc từ DB, cách nhận + ngày giờ cần bánh), tra cứu/huỷ bằng mã + số điện thoại, lịch sử, danh sách/lịch làm bánh/trạng thái/ghi chú nội bộ cho admin
+src/lib/orders-csv.ts  xuất CSV (BOM cho Excel, vô hiệu công thức)
+src/lib/customer/admin.ts  danh sách khách (không kèm hash mật khẩu), đặt mật khẩu mới cho khách
 src/lib/import/     import từ WordPress (products, pages, posts)
 src/lib/i18n/       chuỗi giao diện + localize()
 src/db/             schema Drizzle; migrations ở /drizzle (tự chạy khi khởi động)
@@ -30,7 +32,7 @@ URL (bộ lọc, trang), server (DB), local `useState` (UI), `localStorage` (gi�
 
 ## Route & quyền
 Ba vai trò: khách vãng lai (đặt hàng, liên hệ), khách có tài khoản (`/account/*`, yêu thích, lịch sử — mỗi page/action gọi `requireCustomer`; test `customer-guard`), admin (`/admin/*`). Cookie riêng: `kn_admin`, `kn_customer`.
-Công khai: `/[locale]/*`. Admin: `/admin/*`, mọi page/action gọi `requireAdmin()`; test `admin-guard-coverage` liệt kê tất cả action/page. `src/proxy.ts` chỉ lo redirect URL cũ và loại trừ `/admin`, `/uploads` khỏi matcher (proxy cắt body >10MB).
+Công khai: `/[locale]/*`; `/track` không cần tài khoản nhưng yêu cầu mã đơn + số điện thoại và bị giới hạn theo IP. Admin: `/admin/*`, mọi page/action **và route tải về** (backup, CSV đơn) gọi `requireAdmin()`; test `admin-guard-coverage` liệt kê tất cả action/page/route. `src/proxy.ts` chỉ lo redirect URL cũ và loại trừ `/admin`, `/uploads` khỏi matcher (proxy cắt body >10MB).
 
 ## Bảo mật (tóm tắt, chi tiết trong `qa-report.md`)
 CSP (`src/lib/security-headers.ts`, áp dụng qua `next.config.ts`), Permissions-Policy, nosniff, Referrer-Policy; HSTS ở Caddy; cookie phiên `httpOnly`; markdown được sanitize sau khi render; upload kiểm tra magic bytes + re-encode.

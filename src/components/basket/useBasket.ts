@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { BASKET_STORAGE_KEY, addLine, parseBasket, removeLine, setQty, type BasketLine } from '@/lib/basket';
+import { BASKET_STORAGE_KEY, addLine, mergeLines, parseBasket, removeLine, setQty, type BasketLine } from '@/lib/basket';
 
 const listeners = new Set<() => void>();
 const EMPTY: BasketLine[] = [];
@@ -48,6 +48,7 @@ export function useBasket() {
   return {
     lines,
     add: useCallback((item: Omit<BasketLine, 'qty'>) => write(addLine(snapshot(), item)), []),
+    addMany: useCallback((extra: BasketLine[]) => write(mergeLines(snapshot(), extra)), []),
     setQty: useCallback((id: number, qty: number) => write(setQty(snapshot(), id, qty)), []),
     remove: useCallback((id: number) => write(removeLine(snapshot(), id)), []),
     clear: useCallback(() => write([]), []),

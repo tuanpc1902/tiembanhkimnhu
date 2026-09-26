@@ -1,6 +1,6 @@
 # Decisions (áp dụng bộ skill `website-builder` vào repo này)
 
-Cập nhật: 2026-09-25. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), thay thế site WordPress/WooCommerce `tiembanhkimnhu.com`.
+Cập nhật: 2026-09-26. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), thay thế site WordPress/WooCommerce `tiembanhkimnhu.com`.
 
 ## Phân loại
 **Catalog + showcase** (không thanh toán online) kèm admin cho chủ tiệm. Khách **đặt bánh không cần đăng nhập**; đăng nhập là tuỳ chọn để dùng thêm các tính năng dành cho thành viên. Tiệm xác nhận giá/lịch nhận qua điện thoại/Zalo.
@@ -10,14 +10,19 @@ Cập nhật: 2026-09-25. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), t
 - A2. Ngôn ngữ chính tiếng Việt, kèm tiếng Anh (`/vi`, `/en`); trường tiếng Anh để trống thì dùng tiếng Việt.
 - A3. Một tài khoản admin (chủ tiệm) và **tài khoản khách tuỳ chọn** (đăng ký bằng email + mật khẩu). Một form đăng nhập chung: email admin → vào `/admin`; email khác → tra trong danh sách khách. Hai loại phiên tách biệt (bảng và cookie riêng), cookie `httpOnly`.
 - A3b. Tính năng cần đăng nhập (mình chọn, chỉnh nếu muốn khác): lịch sử đơn, món yêu thích ♥, lưu thông tin nhận bánh (điền sẵn khi đặt), đổi mật khẩu, xoá tài khoản. Đơn của khách chưa đăng nhập vẫn được lưu (không gắn tài khoản).
-- A3c. Chưa có "quên mật khẩu" qua email (chưa có dịch vụ gửi mail): trang đăng nhập hướng dẫn nhắn tiệm để được hỗ trợ.
+- A3c. Chưa có "quên mật khẩu" qua email (chưa có dịch vụ gửi mail): trang đăng nhập hướng dẫn nhắn tiệm; chủ tiệm đặt mật khẩu mới cho khách ở **Admin → Khách hàng** và báo qua điện thoại (mọi thiết bị của khách bị đăng xuất).
+- A3d. Mật khẩu tối thiểu **8 ký tự** cho cả admin và khách (tối đa 72 byte vì bcrypt). Ngắn hơn 10 ký tự ban đầu theo yêu cầu của chủ dự án; site thật nên dùng mật khẩu admin dài hơn nhiều.
+- A8. Đơn có "nhận tại tiệm/giao tận nơi" (mặc định nhận tại tiệm; giao tận nơi bắt buộc địa chỉ) và ngày giờ cần bánh không bắt buộc (từ bây giờ đến 1 năm tới, giờ Việt Nam). Tiệm vẫn xác nhận lại qua điện thoại; không kiểm tra giờ mở cửa hay số lượng đơn mỗi ngày.
+- A9. Khách tra cứu/huỷ đơn bằng **mã đơn + số điện thoại** (không cần tài khoản). Ai biết cả hai thì huỷ được đơn **chỉ khi tiệm chưa xác nhận**; sau đó phải gọi tiệm. Trang tra cứu không hiện địa chỉ, ghi chú hay ghi chú nội bộ. Giới hạn 10 lần/15 phút/IP để không dò được mã.
+- A10. Ghi chú nội bộ của tiệm trên đơn không bao giờ hiện cho khách. CSV đơn hàng chứa dữ liệu cá nhân (xem P9): chỉ chủ tiệm tải được, và nên xoá sau khi dùng.
+- A11. Logo và favicon nhận JPG/PNG/WebP/GIF (được đổi sang WebP như mọi ảnh); **chưa nhận SVG**. Chưa đặt logo thì header chỉ hiện tên tiệm; chưa đặt favicon thì dùng biểu tượng mặc định của Next.
 - A4. Hạ tầng: 1 VPS, Docker Compose + Caddy, SQLite. Chưa có VPS, chưa build Docker.
 - A5. Ảnh tải lên được chuyển sang WebP tối đa 1600px, đặt tên theo hash; phục vụ thêm các cỡ 320–1280px theo yêu cầu (`?w=`), có cache.
 - A6. Nút menu ngang chỉ hiện từ 1440px; dưới đó dùng nút ☰ (tránh chật/đè logo).
 - A7. Nội dung trang chính sách và 226 bài blog được import từ site cũ; các trang chính sách cần chủ tiệm đọc lại.
 
 ## Placeholder / dữ liệu chủ tiệm phải xác nhận trước khi công khai
-- P1. Logo, favicon (đang là mặc định của Next).
+- P1. Logo, favicon: **tải lên ở Admin → Thông tin tiệm** (chưa có file nào; favicon đang là mặc định của Next cho đến khi tải lên).
 - P2. Giờ mở cửa, link Zalo / Facebook / TikTok / bản đồ.
 - P3. Địa chỉ trong bản preview đang là địa chỉ cũ ("Phường 2"); địa chỉ mới trong seed: 30A Nguyễn Thái Học, Phường Tân Ninh.
 - P4. Tên tiếng Anh của ~143 món (trang **Dịch món sang tiếng Anh** trong admin).

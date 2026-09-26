@@ -10,7 +10,7 @@ export function PasswordForm() {
     <AdminForm action={changePasswordAction} className={`${cardCls} max-w-md space-y-4`}>
       <h2 className="text-xl font-bold">Đổi mật khẩu</h2>
       <Field label="Mật khẩu hiện tại" name="current" type="password" autoComplete="current-password" />
-      <Field label="Mật khẩu mới" name="next" type="password" hint="Ít nhất 10 ký tự." autoComplete="new-password" />
+      <Field label="Mật khẩu mới" name="next" type="password" hint="Ít nhất 8 ký tự." autoComplete="new-password" />
       <Field label="Nhập lại mật khẩu mới" name="confirm" type="password" autoComplete="new-password" />
       <FormMessage />
       <SubmitButton>Đổi mật khẩu</SubmitButton>

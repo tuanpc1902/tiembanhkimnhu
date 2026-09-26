@@ -8,7 +8,7 @@
 ## First deployment
 1. Copy the project to the server. If this folder lives inside a larger git repository, copy it rather than cloning:
    `rsync -av --exclude node_modules --exclude .next --exclude data --exclude uploads --exclude .git ./ user@vps:/opt/kimnhu/`
-2. On the server: `cd /opt/kimnhu && cp .env.example .env` and edit `.env`: set `ADMIN_EMAIL`, a long random `ADMIN_PASSWORD` (10+ characters), and `SITE_URL=https://tiembanhkimnhu.com`.
+2. On the server: `cd /opt/kimnhu && cp .env.example .env` and edit `.env`: set `ADMIN_EMAIL`, a long random `ADMIN_PASSWORD` (8+ characters), and `SITE_URL=https://tiembanhkimnhu.com`.
 3. `mkdir -p data uploads backups import && sudo chown -R 1000:1000 data uploads import`
 4. `docker compose build`
 5. Create the schema, default categories/pages/settings and the admin account: `docker compose --profile tools run --rm tools`

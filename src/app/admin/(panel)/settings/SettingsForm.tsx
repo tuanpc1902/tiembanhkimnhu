@@ -7,6 +7,21 @@ import { AdminForm, FormMessage, LocaleTabs, SubmitButton } from '@/components/a
 import type { SettingsInput } from '@/lib/content/settings';
 import { saveSettingsAction } from './actions';
 
+/** A picture setting: file chooser, the current picture, and a tick box to remove it. */
+function ImageSetting({ label, file, remove, current, hint, previewCls }: { label: string; file: string; remove: string; current: string; hint: string; previewCls: string }) {
+  return (
+    <div>
+      <Field label={label} name={file} type="file" hint={hint} />
+      {current && (
+        <div className="mt-2 flex items-center gap-3">
+          <img src={`/uploads/${current}`} alt="" className={`rounded-lg bg-butter/60 ${previewCls}`} />
+          <Check label="Xoá ảnh hiện tại" name={remove} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SettingsForm({ values }: { values: SettingsInput }) {
   const { plain, text } = values;
   const tf = (locale: 'vi' | 'en') => {
@@ -43,15 +58,9 @@ export function SettingsForm({ values }: { values: SettingsInput }) {
       </div>
       <Field label="Địa chỉ" name="address" defaultValue={plain.address} />
       <Check label="Hiện banner theo mùa ở trang chủ" name="seasonalBannerEnabled" defaultChecked={plain.seasonalBannerEnabled === '1'} />
-      <div>
-        <Field label="Ảnh lớn ở trang chủ" name="heroFile" type="file" hint="Ảnh ngang đẹp nhất (ví dụ 1600×1200). JPG, PNG, WebP hoặc GIF, tối đa 10 MB." />
-        {plain.heroImage && (
-          <div className="mt-2 flex items-center gap-3">
-            <img src={`/uploads/${plain.heroImage}`} alt="" className="h-20 w-28 rounded-lg object-cover" />
-            <Check label="Xoá ảnh hiện tại" name="removeHero" />
-          </div>
-        )}
-      </div>
+      <ImageSetting label="Ảnh lớn ở trang chủ" file="heroFile" remove="removeHero" current={plain.heroImage} hint="Ảnh ngang đẹp nhất (ví dụ 1600×1200). JPG, PNG, WebP hoặc GIF, tối đa 10 MB." previewCls="h-20 w-28 object-cover" />
+      <ImageSetting label="Logo" file="logoFile" remove="removeLogo" current={plain.logo} hint="Hiện ở đầu mỗi trang, cạnh tên tiệm. Nên dùng ảnh nền trong suốt hoặc nền kem, dạng ngang hoặc vuông. Chưa có logo thì chỉ hiện tên tiệm." previewCls="h-16 w-auto max-w-40 object-contain" />
+      <ImageSetting label="Biểu tượng tab trình duyệt (favicon)" file="faviconFile" remove="removeFavicon" current={plain.favicon} hint="Ảnh vuông, ít nhất 64×64 (ví dụ 256×256). Chưa có thì trình duyệt dùng biểu tượng mặc định." previewCls="size-12 object-contain" />
       <h2 className="text-xl font-bold">Nội dung hiển thị</h2>
       <LocaleTabs vi={tf('vi')} en={tf('en')} />
       <FormMessage />

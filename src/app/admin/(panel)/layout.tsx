@@ -12,6 +12,7 @@ const NAV = [
   ['/admin/gallery', 'Thư viện ảnh'],
   ['/admin/news', 'Tin tức'],
   ['/admin/orders', 'Đơn đặt hàng'],
+  ['/admin/customers', 'Khách hàng'],
   ['/admin/messages', 'Tin nhắn liên hệ'],
   ['/admin/pages', 'Trang nội dung'],
   ['/admin/settings', 'Thông tin tiệm'],
@@ -40,7 +41,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   );
   return (
     <div className="min-h-screen md:flex">
-      <aside className="border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
+      <aside className="print:hidden border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
         <p className="font-serif text-lg font-bold">Quản trị</p>
         <p className="mb-4 truncate text-xs text-cocoa/75">{admin.email}</p>
         <nav className="hidden flex-col gap-1 md:flex">{links}</nav>

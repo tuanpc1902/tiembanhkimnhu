@@ -55,6 +55,21 @@ describe('settings', () => {
     }
   });
 
+  it('stores a logo and a favicon the same way, and rejects paths that are not uploads', () => {
+    const ok = blank();
+    ok.plain.logo = '2026/09/aaaaaaaaaaaaaaaa.webp';
+    ok.plain.favicon = '2026/09/bbbbbbbbbbbbbbbb.webp';
+    saveSettings(ok);
+    expect(getSettings('vi')).toMatchObject({ logo: '2026/09/aaaaaaaaaaaaaaaa.webp', favicon: '2026/09/bbbbbbbbbbbbbbbb.webp' });
+    for (const key of ['logo', 'favicon'] as const) {
+      for (const bad of ['../../etc/passwd', 'https://evil.example/x.png', 'javascript:alert(1)']) {
+        const s = blank();
+        s.plain[key] = bad;
+        expect(() => saveSettings(s), `${key}: ${bad}`).toThrow(ValidationError);
+      }
+    }
+  });
+
   it('rejects malformed phone and email', () => {
     const p = blank();
     p.plain.phone = 'call me maybe';

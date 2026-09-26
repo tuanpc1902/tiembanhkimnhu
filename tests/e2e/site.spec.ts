@@ -655,8 +655,8 @@ test('no public or admin page is wider than the screen at phone, tablet and lapt
   await login(page);
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const paths = [
-    '/vi', '/en', '/vi/menu', '/vi/menu?q=b', '/vi/news', '/vi/gallery', '/vi/about', '/vi/contact', '/vi/search?q=b', '/vi/basket', '/vi/login', '/vi/register',
-    '/admin', '/admin/orders', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
+    '/vi', '/en', '/vi/menu', '/vi/menu?q=b', '/vi/news', '/vi/gallery', '/vi/about', '/vi/contact', '/vi/search?q=b', '/vi/basket', '/vi/track', '/vi/login', '/vi/register',
+    '/admin', '/admin/orders', '/admin/orders?view=baking', '/admin/customers', '/admin/menu', '/admin/menu/new', '/admin/categories', '/admin/gallery', '/admin/news', '/admin/news/new', '/admin/messages',
     '/admin/pages', '/admin/pages/returns', '/admin/settings', '/admin/translate', '/admin/translations', '/admin/account',
   ];
   for (const width of [320, 390, 820, 1024, 1280, 1439, 1440, 1600]) {
@@ -688,10 +688,10 @@ test('key public and admin pages have no WCAG 2.2 AA violations (axe)', async ({
   };
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/vi', '/en', '/vi/menu', '/vi/contact', '/vi/basket', '/vi/login', '/vi/register', '/vi/search?q=tiramisu', '/vi/news']) await audit(path);
+    for (const path of ['/vi', '/en', '/vi/menu', '/vi/contact', '/vi/basket', '/vi/track', '/vi/login', '/vi/register', '/vi/search?q=tiramisu', '/vi/news']) await audit(path);
   }
   await login(page);
-  for (const path of ['/admin', '/admin/menu', '/admin/menu/new', '/admin/news/new', '/admin/settings', '/admin/messages', '/admin/orders', '/admin/pages', '/admin/account']) await audit(path);
+  for (const path of ['/admin', '/admin/menu', '/admin/menu/new', '/admin/news/new', '/admin/settings', '/admin/messages', '/admin/orders', '/admin/customers', '/admin/pages', '/admin/account']) await audit(path);
 });
 
 test('uploaded photos are offered in several sizes and the small copy is really smaller', async ({ page }) => {
@@ -839,6 +839,147 @@ test('a guest can send an order without an account; the shop sees it in the admi
   await owner.context().close();
 });
 
+test('an order says pickup or delivery and when it is needed; the shop plans from it; the guest can look it up and cancel', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  await addFirstItemAndOpenBasket(page);
+  await page.getByLabel('Tên người nhận').fill('Khách giao bánh e2e');
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('0987 654 321');
+
+  // delivery needs an address; pickup does not
+  const address = page.getByLabel('Địa chỉ giao bánh');
+  await expect(address).not.toHaveAttribute('required', '');
+  await page.getByLabel('Giao tận nơi').check();
+  await expect(address).toHaveAttribute('required', '');
+  await address.fill('12 Đường Trần Hưng Đạo, Tây Ninh');
+  const needed = new Date(Date.now() + 2 * 24 * 3600 * 1000 + 7 * 3600 * 1000).toISOString().slice(0, 10) + 'T15:30';
+  await page.getByLabel(/Ngày giờ cần bánh/).fill(needed);
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  await expect(page.getByRole('heading', { name: 'Tiệm đã nhận đơn của bạn' })).toBeVisible();
+  const code = (await page.getByTestId('order-code').innerText()).trim();
+
+  // the shop sees how and when, on the baking list, in a printable page, and in the CSV
+  const owner = await (await browser.newContext()).newPage();
+  await owner.goto('/admin/login');
+  await owner.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
+  await owner.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await owner.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(owner).toHaveURL(/\/admin$/);
+  await owner.goto('/admin/orders?view=baking');
+  const card = owner.locator('li', { hasText: code });
+  await expect(card).toContainText('Giao tận nơi', { timeout: 30_000 });
+  await expect(card).toContainText('Cần bánh lúc');
+  await card.getByRole('link', { name: /Chi tiết/ }).click();
+  await expect(owner.getByRole('heading', { name: `Đơn ${code}` })).toBeVisible();
+  await expect(owner.getByText('12 Đường Trần Hưng Đạo, Tây Ninh')).toBeVisible();
+  await owner.getByLabel(/Ghi chú nội bộ/).fill('Đã gọi xác nhận, cọc 200k');
+  await owner.getByRole('button', { name: 'Lưu ghi chú' }).click();
+  await expect(owner.getByText('Đã lưu ghi chú.')).toBeVisible();
+  const csv = await owner.request.get('/admin/orders/export?view=baking');
+  expect(csv.headers()['content-type']).toContain('text/csv');
+  const csvText = await csv.text();
+  expect(csvText).toContain(code);
+  expect(csvText).toContain('Đã gọi xác nhận, cọc 200k');
+
+  // the guest looks the order up by code + phone (a wrong phone finds nothing), then cancels it
+  await page.getByRole('link', { name: 'Tra cứu đơn đã đặt' }).first().click();
+  await expect(page).toHaveURL(/\/vi\/track$/);
+  await page.getByLabel(/Mã đơn/).fill(code);
+  await page.getByLabel(/Số điện thoại/).fill('0999 999 999');
+  await page.getByRole('button', { name: 'Tra cứu' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('Không tìm thấy đơn');
+  await page.getByLabel(/Số điện thoại/).fill('+84 987 654 321');
+  await page.getByRole('button', { name: 'Tra cứu' }).click();
+  const tracked = page.getByTestId('tracked-order');
+  await expect(tracked).toContainText(code);
+  await expect(tracked).toContainText('Giao tận nơi');
+  await expect(tracked).not.toContainText('Trần Hưng Đạo'); // the look-up never shows the address
+  await expect(tracked).not.toContainText('cọc 200k'); // nor the shop's private note
+  page.once('dialog', (d) => d.accept());
+  await tracked.getByRole('button', { name: 'Huỷ đơn' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đơn đã được huỷ' })).toBeVisible();
+  await expect(tracked.getByRole('button', { name: 'Huỷ đơn' })).toHaveCount(0);
+
+  await owner.goto('/admin/orders');
+  await expect(owner.locator('li', { hasText: code }).getByText('Đã huỷ', { exact: true }).first()).toBeVisible();
+  await owner.goto('/admin/orders?view=baking');
+  await expect(owner.locator('li', { hasText: code })).toHaveCount(0); // a cancelled order leaves the baking list
+  await owner.context().close();
+});
+
+test('a date in the past is refused at checkout and the typed details stay', async ({ page }) => {
+  test.setTimeout(120_000);
+  await addFirstItemAndOpenBasket(page);
+  await page.getByLabel('Tên người nhận').fill('Khách e2e');
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('0912345678');
+  await page.evaluate(() => document.getElementById('co-needed')?.removeAttribute('min')); // the picker itself would already grey out the past
+  await page.getByLabel(/Ngày giờ cần bánh/).fill('2020-01-01T10:00');
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('Ngày giờ cần bánh');
+  await expect(page.getByLabel('Tên người nhận')).toHaveValue('Khách e2e');
+});
+
+test('the owner can reset a shopper password and the shopper signs in with it', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const email = `khach-${randomBytes(4).toString('hex')}@example.com`;
+  await page.goto('/vi/register');
+  await page.getByLabel('Họ và tên').fill('Khách quên mật khẩu');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu').fill('mat-khau-cu-e2e-1');
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await expect(page).toHaveURL(/\/vi\/account$/);
+
+  const owner = await (await browser.newContext()).newPage();
+  await owner.goto('/admin/login');
+  await owner.getByLabel('Email').fill(E2E_ENV.ADMIN_EMAIL);
+  await owner.getByLabel('Mật khẩu').fill(E2E_ENV.ADMIN_PASSWORD);
+  await owner.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(owner).toHaveURL(/\/admin$/);
+  await owner.goto(`/admin/customers?q=${encodeURIComponent(email)}`);
+  const row = owner.locator('li', { hasText: email });
+  await expect(row).toContainText('Khách quên mật khẩu', { timeout: 30_000 });
+  await row.getByLabel(/Đặt mật khẩu mới cho/).fill('short');
+  await owner.evaluate(() => document.querySelector('input[name="password"]')?.removeAttribute('minlength'));
+  await row.getByRole('button', { name: 'Đặt mật khẩu' }).click();
+  await expect(row.getByRole('alert')).toContainText('8 ký tự');
+  await row.getByLabel(/Đặt mật khẩu mới cho/).fill('mat-khau-moi-e2e-2');
+  await row.getByRole('button', { name: 'Đặt mật khẩu' }).click();
+  await expect(row.getByRole('status')).toContainText('Đã đặt mật khẩu mới');
+
+  // the shopper was signed out everywhere, the old password no longer works, the new one does
+  await page.goto('/vi/account');
+  await expect(page).toHaveURL(/\/vi\/login/);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu').fill('mat-khau-cu-e2e-1');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText('Email hoặc mật khẩu không đúng');
+  await page.getByLabel('Mật khẩu').fill('mat-khau-moi-e2e-2');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/vi\/account$/);
+
+  // signed-in shopper: an order can be cancelled from the history while new, and ordered again
+  await addFirstItemAndOpenBasket(page);
+  await expect(page.getByLabel('Tên người nhận')).toHaveValue('Khách quên mật khẩu'); // filled in from the account
+  await page.getByLabel('Số điện thoại', { exact: true }).fill('0912345678'); // this shopper saved no phone number
+  await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
+  const code = (await page.getByTestId('order-code').innerText()).trim();
+  await page.goto('/vi/account/orders');
+  const mine = page.locator('li', { hasText: code });
+  await mine.getByRole('button', { name: 'Đặt lại' }).click();
+  await expect(page).toHaveURL(/\/vi\/basket$/);
+  await expect(page.locator('main ul li').first()).toContainText('Tiramisu');
+  await page.goto('/vi/account/orders');
+  page.once('dialog', (d) => d.accept());
+  await page.locator('li', { hasText: code }).getByRole('button', { name: 'Huỷ đơn' }).click();
+  await expect(page.locator('li', { hasText: code }).getByText('Đã huỷ', { exact: true })).toBeVisible();
+
+  // delete the account from the admin side; the shopper cannot sign in any more
+  await owner.goto(`/admin/customers?q=${encodeURIComponent(email)}`);
+  owner.once('dialog', (d) => d.accept());
+  await owner.locator('li', { hasText: email }).getByRole('button', { name: 'Xoá tài khoản' }).click();
+  await expect(owner.getByText('Đã xoá.')).toBeVisible();
+  await owner.context().close();
+});
+
 test('a shopper can register, save favourites, order with details filled in and see the history', async ({ page }) => {
   test.setTimeout(180_000);
   const email = `khach-${randomBytes(4).toString('hex')}@example.com`;
@@ -851,7 +992,7 @@ test('a shopper can register, save favourites, order with details filled in and 
   await page.getByLabel(/Số điện thoại/).fill('0344777818');
   await page.getByLabel('Mật khẩu').fill('short');
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
-  await expect(page.locator('form [role="alert"]')).toContainText('10 ký tự');
+  await expect(page.locator('form [role="alert"]')).toContainText('8 ký tự');
   await expect(page.getByLabel('Họ và tên')).toHaveValue('Chị Lan e2e'); // typed text kept
   await page.getByLabel('Mật khẩu').fill('mat-khau-dai-e2e-1');
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
@@ -877,7 +1018,7 @@ test('a shopper can register, save favourites, order with details filled in and 
   await addFirstItemAndOpenBasket(page);
   await expect(page.getByLabel('Tên người nhận')).toHaveValue('Chị Lan e2e');
   await expect(page.getByLabel('Số điện thoại', { exact: true })).toHaveValue('0344777818');
-  await expect(page.getByLabel(/Địa chỉ nhận bánh/)).toHaveValue('30A Nguyễn Thái Học, Tây Ninh');
+  await expect(page.getByLabel('Địa chỉ giao bánh')).toHaveValue('30A Nguyễn Thái Học, Tây Ninh');
   await page.getByRole('button', { name: 'Gửi đơn đặt hàng' }).click();
   const code = (await page.getByTestId('order-code').innerText()).trim();
   await page.getByRole('link', { name: 'Xem đơn đã đặt' }).click();

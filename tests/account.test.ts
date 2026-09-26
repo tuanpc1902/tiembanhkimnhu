@@ -31,14 +31,19 @@ describe('changePassword', () => {
 
   it('rejects a wrong current password, a short new one and an unchanged one', async () => {
     await expect(changePassword({ userId, current: 'nope', next: 'second-password-2' })).rejects.toThrow(ValidationError);
-    await expect(changePassword({ userId, current: 'first-password-1', next: 'short' })).rejects.toThrow(/10/);
+    await expect(changePassword({ userId, current: 'first-password-1', next: 'short' })).rejects.toThrow(/8/);
     await expect(changePassword({ userId, current: 'first-password-1', next: 'first-password-1' })).rejects.toThrow(ValidationError);
     expect((await attemptLogin({ email: 'owner@example.com', password: 'first-password-1', ip: '2.2.2.2' })).ok).toBe(true);
   });
 
+  it('needs at least 8 characters: 7 is refused, exactly 8 is accepted', async () => {
+    await expect(changePassword({ userId, current: 'first-password-1', next: '1234567' })).rejects.toThrow(/8/);
+    await expect(changePassword({ userId, current: 'first-password-1', next: '12345678' })).resolves.toBeUndefined();
+  });
+
   it('does not count typos in the new password against the wrong-password limit', async () => {
     for (let i = 0; i < 6; i++) {
-      await expect(changePassword({ userId, current: 'first-password-1', next: 'short' })).rejects.toThrow(/10/);
+      await expect(changePassword({ userId, current: 'first-password-1', next: 'short' })).rejects.toThrow(/8/);
     }
     await expect(changePassword({ userId, current: 'first-password-1', next: 'second-password-2' })).resolves.toBeUndefined();
   });
