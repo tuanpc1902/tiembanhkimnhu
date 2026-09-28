@@ -1,11 +1,11 @@
 import type { Settings } from '@/lib/content/settings';
 
-type Network = 'facebook' | 'zalo' | 'tiktok';
+type Network = 'facebook' | 'facebookBao' | 'zalo' | 'tiktok';
 
 /** Round brand badges drawn as inline SVG (no external images, crisp at any size). Decorative: the link carries the name. */
 function Badge({ network }: { network: Network }) {
   const common = { 'aria-hidden': true, focusable: false, viewBox: '0 0 32 32', width: 28, height: 28, className: 'block' } as const;
-  if (network === 'facebook') {
+  if (network === 'facebook' || network === 'facebookBao') {
     return (
       <svg {...common}>
         <circle cx="16" cy="16" r="16" fill="#1877f2" />
@@ -45,9 +45,9 @@ function Badge({ network }: { network: Network }) {
   );
 }
 
-/** Facebook, Zalo and TikTok as logo links (only the ones the owner has filled in). */
+/** Both Facebook fanpages (shop and bánh bao), Zalo and TikTok as logo links (only the ones the owner has filled in). */
 export function SocialLinks({ settings, labels }: { settings: Pick<Settings, Network>; labels: Record<Network, string> }) {
-  const items = (['facebook', 'zalo', 'tiktok'] as const).filter((n) => settings[n]);
+  const items = (['facebook', 'facebookBao', 'zalo', 'tiktok'] as const).filter((n) => settings[n]);
   if (items.length === 0) return null;
   return (
     <ul className="flex items-center gap-2">

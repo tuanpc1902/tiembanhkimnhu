@@ -52,7 +52,12 @@ export default async function LocaleLayout({ children, params }: Props) {
       <body className="min-h-screen antialiased">
         <TopBar
           text={settings.topBar}
-          start={<SocialLinks settings={settings} labels={{ facebook: 'Facebook', zalo: 'Zalo', tiktok: 'TikTok' }} />}
+          start={
+            <SocialLinks
+              settings={settings}
+              labels={{ facebook: t('footer.fanpageShop'), facebookBao: t('footer.fanpageBao'), zalo: t('common.zalo'), tiktok: t('common.tiktok') }}
+            />
+          }
           end={<LanguageSwitcher locale={locale} label={t('lang.label')} />}
         />
         <SiteHeader locale={locale} />
