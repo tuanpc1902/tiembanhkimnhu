@@ -59,7 +59,7 @@ export function SocialLinks({ settings, labels }: { settings: Pick<Settings, Net
             rel="noopener noreferrer"
             aria-label={labels[n]}
             title={labels[n]}
-            className="block rounded-full ring-1 ring-white/25 transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+            className="block rounded-full ring-1 ring-white/25 transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fbf5ea]"
           >
             <Badge network={n} />
           </a>

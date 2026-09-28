@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AdminMobileNav } from '@/components/admin/AdminMobileNav';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { logoutAction } from '../login/actions';
 import { requireAdmin } from '@/lib/auth/guard';
 import { countUnreadMessages } from '@/lib/content/messages';
@@ -42,8 +43,16 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen md:flex">
       <aside className="print:hidden border-b border-cocoa/10 bg-butter/50 p-4 md:w-64 md:shrink-0 md:border-b-0 md:border-r">
-        <p className="font-serif text-lg font-bold">Quản trị</p>
-        <p className="mb-4 truncate text-xs text-cocoa/75">{admin.email}</p>
+        <div className="mb-4 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-serif text-lg font-bold">Quản trị</p>
+            <p className="truncate text-xs text-cocoa/75">{admin.email}</p>
+          </div>
+          <ThemeToggle
+            labels={{ switchToLight: 'Chuyển sang giao diện sáng', switchToDark: 'Chuyển sang giao diện tối' }}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-cocoa/20 text-sm hover:bg-butter"
+          />
+        </div>
         <nav className="hidden flex-col gap-1 md:flex">{links}</nav>
         <AdminMobileNav>{links}</AdminMobileNav>
         <form action={logoutAction} className="mt-4">

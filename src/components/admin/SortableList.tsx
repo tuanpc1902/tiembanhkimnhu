@@ -13,7 +13,7 @@ function Row({ item, disabled, top }: { item: Item; disabled: boolean; top: bool
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex gap-3 rounded-xl border border-cocoa/10 bg-white p-3 ${top ? "items-start" : "items-center"}`}
+      className={`flex gap-3 rounded-xl border border-cocoa/10 bg-surface p-3 ${top ? "items-start" : "items-center"}`}
     >
       {!disabled && (
         <button type="button" aria-label="Kéo để sắp xếp" {...attributes} {...listeners} className={`cursor-grab touch-none px-1 text-cocoa/75 ${top ? 'mt-2' : ''}`}>

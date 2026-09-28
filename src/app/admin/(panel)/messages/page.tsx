@@ -33,7 +33,7 @@ export default async function AdminMessagesPage({ searchParams }: Props) {
       ) : (
         <ul className="space-y-3">
           {messages.map((m) => (
-            <li key={m.id} className={`rounded-2xl border p-4 ${m.isRead ? 'border-cocoa/10 bg-white' : 'border-caramel-dark/40 bg-butter/40'}`}>
+            <li key={m.id} className={`rounded-2xl border p-4 ${m.isRead ? 'border-cocoa/10 bg-surface' : 'border-caramel-dark/40 bg-butter/40'}`}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="font-semibold">{m.name}</p>
                 {!m.isRead && <span className="rounded-full bg-caramel-dark px-2 py-0.5 text-xs font-semibold text-white">Mới</span>}

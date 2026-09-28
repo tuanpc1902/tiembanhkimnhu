@@ -34,7 +34,7 @@ export default async function NewsPage({ params, searchParams }: Props) {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((p) => (
-            <Link key={p.id} href={localePath(locale, `/news/${p.slug}`)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+            <Link key={p.id} href={localePath(locale, `/news/${p.slug}`)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-surface shadow-sm">
               <SmartImage src={imageUrl(p.coverImage)} alt={p.title} sizes="post" className="aspect-[16/9] w-full" />
               <div className="p-5">
                 <p className="text-xs text-cocoa/75">{p.publishedAt ? formatDate(p.publishedAt, locale) : ''}</p>

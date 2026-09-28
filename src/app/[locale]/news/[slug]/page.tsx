@@ -62,7 +62,7 @@ export default async function PostPage({ params }: Props) {
           <h2 className="mb-4 text-2xl font-bold">{t('news.related')}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {related.map((r) => (
-              <Link key={r.id} href={localePath(locale, '/news/' + r.slug)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+              <Link key={r.id} href={localePath(locale, '/news/' + r.slug)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-surface shadow-sm">
                 <SmartImage src={imageUrl(r.coverImage)} alt={r.title} sizes="post" className="aspect-[16/9] w-full" />
                 <p className="p-3 font-serif text-base font-semibold">{r.title}</p>
               </Link>

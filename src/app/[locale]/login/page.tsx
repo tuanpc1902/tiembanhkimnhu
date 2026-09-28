@@ -37,7 +37,7 @@ export default async function LoginPage({ params, searchParams }: Props) {
         submitLabel={t('auth.signIn')}
         pendingLabel={t('auth.signingIn')}
         hidden={{ locale, next }}
-        className="mt-6 rounded-2xl border border-cocoa/10 bg-white p-6 shadow-sm"
+        className="mt-6 rounded-2xl border border-cocoa/10 bg-surface p-6 shadow-sm"
       >
         <TextField id="email" label={t('auth.email')} type="email" autoComplete="username" required maxLength={200} />
         <TextField id="password" label={t('auth.password')} type="password" autoComplete="current-password" required />

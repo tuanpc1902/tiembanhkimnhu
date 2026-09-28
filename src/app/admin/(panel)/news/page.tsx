@@ -34,7 +34,7 @@ export default async function AdminNewsPage({ searchParams }: Props) {
       ) : (
         <ul className="space-y-2">
           {posts.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-cocoa/10 bg-white p-3">
+            <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-cocoa/10 bg-surface p-3">
               <Link href={`/admin/news/${p.id}`} className="font-semibold hover:underline">{p.title}</Link>
               <span className={`rounded-full px-2 py-0.5 text-xs ${STATE_STYLE[postState(p)]}`}>{STATE_LABEL[postState(p)]}</span>
               {p.publishedAt && (

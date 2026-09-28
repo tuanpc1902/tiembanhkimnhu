@@ -12,6 +12,8 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'nav.main': { vi: 'Menu chính', en: 'Main menu' },
   'nav.open': { vi: 'Mở menu', en: 'Open menu' },
   'lang.label': { vi: 'Ngôn ngữ', en: 'Language' },
+  'theme.toLight': { vi: 'Chuyển sang giao diện sáng', en: 'Switch to light mode' },
+  'theme.toDark': { vi: 'Chuyển sang giao diện tối', en: 'Switch to dark mode' },
   'common.callNow': { vi: 'Gọi ngay', en: 'Call now' },
   'common.zalo': { vi: 'Nhắn Zalo', en: 'Message on Zalo' },
   'common.facebook': { vi: 'Facebook', en: 'Facebook' },

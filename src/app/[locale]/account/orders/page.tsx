@@ -44,7 +44,7 @@ export default async function AccountOrdersPage({ params }: Props) {
               return now ? [{ id: now.id, name: now.name, price: now.price, qty: i.qty }] : [];
             });
             return (
-              <li key={o.id} className="rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm">
+              <li key={o.id} className="rounded-2xl border border-cocoa/10 bg-surface p-5 shadow-sm">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <p className="font-semibold">
                     {t('order.code')} {o.code}

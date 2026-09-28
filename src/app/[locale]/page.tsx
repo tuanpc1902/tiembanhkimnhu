@@ -74,7 +74,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <h2 id="home-categories" className="mb-6 text-3xl font-bold">{t('home.categories')}</h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {tiles.map((c) => (
-              <Link key={c.id} href={`${menuHref}#${c.slug}`} className="group overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+              <Link key={c.id} href={`${menuHref}#${c.slug}`} className="group overflow-hidden rounded-2xl border border-cocoa/10 bg-surface shadow-sm">
                 <SmartImage src={c.cover ? imageUrl(c.cover) : null} alt={c.name} sizes="tile" className="aspect-square w-full transition group-hover:scale-105" />
                 <div className="p-3">
                   <h3 className="font-serif text-base font-semibold">{c.name}</h3>
@@ -152,7 +152,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <h2 className="mb-6 text-3xl font-bold">{t('home.latestNews')}</h2>
           <div className="grid gap-5 md:grid-cols-3">
             {news.map((p) => (
-              <Link key={p.id} href={localePath(locale, `/news/${p.slug}`)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+              <Link key={p.id} href={localePath(locale, `/news/${p.slug}`)} className="overflow-hidden rounded-2xl border border-cocoa/10 bg-surface shadow-sm">
                 <SmartImage src={imageUrl(p.coverImage)} alt={p.title} sizes="post" className="aspect-[16/9] w-full" />
                 <div className="p-4">
                   <p className="text-xs text-cocoa/75">{p.publishedAt ? formatDate(p.publishedAt, locale) : ''}</p>

@@ -14,7 +14,7 @@ function ImageSetting({ label, file, remove, current, hint, previewCls }: { labe
       <Field label={label} name={file} type="file" hint={hint} />
       {current && (
         <div className="mt-2 flex items-center gap-3">
-          <img src={`/uploads/${current}`} alt="" className={`rounded-lg bg-butter/60 ${previewCls}`} />
+          <img src={`/uploads/${current}`} alt="" loading="lazy" decoding="async" className={`rounded-lg bg-butter/60 ${previewCls}`} />
           <Check label="Xoá ảnh hiện tại" name={remove} />
         </div>
       )}

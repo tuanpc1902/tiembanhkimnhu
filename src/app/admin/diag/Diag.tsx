@@ -170,7 +170,7 @@ export function Diag() {
         </button>
       </div>
       {lines && (
-        <pre data-testid="diag-report" className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-cocoa/20 bg-white p-4 text-xs">
+        <pre data-testid="diag-report" className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-cocoa/20 bg-surface p-4 text-xs">
           {lines.map((l) => l.text).join('\n')}
         </pre>
       )}

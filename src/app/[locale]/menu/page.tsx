@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
   return withAlternates(locale, '/menu', { title: makeT(locale)('menu.title') });
 }
 
-const field = 'rounded-full border border-cocoa/30 bg-white px-4 py-2 text-sm';
+const field = 'rounded-full border border-cocoa/30 bg-surface px-4 py-2 text-sm';
 
 export default async function MenuPage({ params, searchParams }: Props) {
   const locale = await resolveLocale(params);

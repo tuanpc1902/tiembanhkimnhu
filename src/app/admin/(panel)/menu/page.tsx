@@ -51,7 +51,7 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
             content: (
               <div className="flex items-center gap-3">
                 <input type="checkbox" name="ids" value={i.id} form={BULK_FORM_ID} aria-label={`Chọn ${i.name}`} className="h-4 w-4 shrink-0" />
-                {i.image ? <img src={`/uploads/${i.image}`} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-butter" />}
+                {i.image ? <img src={`/uploads/${i.image}`} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-butter" />}
                 <div className="min-w-0 flex-1">
                   <Link href={`/admin/menu/${i.id}`} className="font-semibold hover:underline">{i.name}</Link>
                   <p className="truncate text-xs text-cocoa/75">{i.categoryName} · {formatPrice(i.price, 'vi') ?? 'Liên hệ'}</p>

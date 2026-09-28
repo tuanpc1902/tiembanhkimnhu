@@ -25,7 +25,8 @@ export function LanguageSwitcher({ locale, label }: { locale: Locale; label: str
     <div role="group" aria-label={label} className="relative grid grid-cols-2 rounded-full border border-white/25 bg-white/10 p-0.5">
       <span
         aria-hidden
-        className="absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+        // Fixed light cream regardless of theme: this pill lives on the always-dark top bar (bg-cream would go dark too).
+        className="absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-[#fbf5ea] shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
         style={{ transform: `translateX(${activeIndex * 100}%)` }}
       />
       {LOCALES.map((l) => {
@@ -39,7 +40,7 @@ export function LanguageSwitcher({ locale, label }: { locale: Locale; label: str
             aria-label={NAMES[l]}
             aria-current={active ? 'true' : undefined}
             title={NAMES[l]}
-            className={`relative z-10 inline-flex items-center justify-center rounded-full px-2.5 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream ${
+            className={`relative z-10 inline-flex items-center justify-center rounded-full px-2.5 py-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fbf5ea] ${
               active ? '' : 'hover:bg-white/15'
             }`}
           >

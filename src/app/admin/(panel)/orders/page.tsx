@@ -68,7 +68,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
       ) : (
         <ul className="space-y-4">
           {orders.map((o) => (
-            <li key={o.id} className={`rounded-2xl border p-5 ${o.status === 'new' ? 'border-caramel-dark/50 bg-butter/40' : 'border-cocoa/10 bg-white'}`}>
+            <li key={o.id} className={`rounded-2xl border p-5 ${o.status === 'new' ? 'border-caramel-dark/50 bg-butter/40' : 'border-cocoa/10 bg-surface'}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="font-semibold">{o.code}</p>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLE[o.status]}`}>{LABEL[o.status]}</span>

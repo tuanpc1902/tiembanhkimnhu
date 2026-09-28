@@ -34,5 +34,12 @@ URL (bộ lọc, trang), server (DB), local `useState` (UI), `localStorage` (gi�
 Ba vai trò: khách vãng lai (đặt hàng, liên hệ), khách có tài khoản (`/account/*`, yêu thích, lịch sử — mỗi page/action gọi `requireCustomer`; test `customer-guard`), admin (`/admin/*`). Cookie riêng: `kn_admin`, `kn_customer`.
 Công khai: `/[locale]/*`; `/track` không cần tài khoản nhưng yêu cầu mã đơn + số điện thoại và bị giới hạn theo IP. Admin: `/admin/*`, mọi page/action **và route tải về** (backup, CSV đơn) gọi `requireAdmin()`; test `admin-guard-coverage` liệt kê tất cả action/page/route. `src/proxy.ts` chỉ lo redirect URL cũ và loại trừ `/admin`, `/uploads` khỏi matcher (proxy cắt body >10MB).
 
+## Giao diện sáng/tối
+`globals.css` khai báo màu bằng biến CSS (`--color-cream`, `--color-cocoa`, `--color-butter`, `--color-caramel`, `--color-caramel-dark`, `--color-berry`, `--color-surface`, cùng vài mã màu mặc định của Tailwind như `blue-100/900`, `green-50/100/700/800/900`). Khối `:root[data-theme="dark"]` đổi giá trị các biến này; mọi lớp Tailwind (`bg-cream`, `text-cocoa`…) tự động đổi theo vì chúng đọc từ biến, không cần class `dark:` rải khắp component. `data-theme` được một script nhỏ trong `<head>` (`lib/theme-script.ts`) gán lên `<html>` **trước khi trang vẽ**, dựa vào `localStorage` hoặc `prefers-color-scheme`; nút bấm là `components/ThemeToggle.tsx` (đọc/ghi qua `useSyncExternalStore`, không dùng `useEffect`+`setState` để tránh cảnh báo React và tránh nháy màu). Cả hai layout gốc (`[locale]/layout.tsx`, `admin/layout.tsx`) đều nhúng script này và đặt `suppressHydrationWarning` trên `<html>` vì thuộc tính đó cố ý khác giữa HTML server và client.
+
+Hai điều cần nhớ khi thêm giao diện mới:
+- Nền thẻ/form dùng `bg-surface`, **không dùng `bg-white`** — `white` vẫn giữ nguyên nghĩa "trắng thật" (chữ/khung trên nút màu như `bg-caramel-dark text-white`), còn `surface` mới là nền thẻ đổi màu theo theme.
+- Thanh trên cùng, nút "lên đầu trang" và mảnh cố định khác dùng `bg-espresso` (một hằng số nâu cố định, không đổi theo theme) thay vì `bg-cocoa`, vì bản thân chúng luôn phải là thanh nâu đậm bất kể theme — `bg-cocoa`/`text-cream` mới là cặp đổi màu theo theme.
+
 ## Bảo mật (tóm tắt, chi tiết trong `qa-report.md`)
 CSP (`src/lib/security-headers.ts`, áp dụng qua `next.config.ts`), Permissions-Policy, nosniff, Referrer-Policy; HSTS ở Caddy; cookie phiên `httpOnly`; markdown được sanitize sau khi render; upload kiểm tra magic bytes + re-encode.

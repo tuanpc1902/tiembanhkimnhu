@@ -1,6 +1,6 @@
 # Decisions (áp dụng bộ skill `website-builder` vào repo này)
 
-Cập nhật: 2026-09-26. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), thay thế site WordPress/WooCommerce `tiembanhkimnhu.com`.
+Cập nhật: 2026-09-29. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), thay thế site WordPress/WooCommerce `tiembanhkimnhu.com`.
 
 ## Phân loại
 **Catalog + showcase** (không thanh toán online) kèm admin cho chủ tiệm. Khách **đặt bánh không cần đăng nhập**; đăng nhập là tuỳ chọn để dùng thêm các tính năng dành cho thành viên. Tiệm xác nhận giá/lịch nhận qua điện thoại/Zalo.
@@ -16,6 +16,8 @@ Cập nhật: 2026-09-26. Dự án: website Tiệm Bánh Kim Như (Tây Ninh), t
 - A9. Khách tra cứu/huỷ đơn bằng **mã đơn + số điện thoại** (không cần tài khoản). Ai biết cả hai thì huỷ được đơn **chỉ khi tiệm chưa xác nhận**; sau đó phải gọi tiệm. Trang tra cứu không hiện địa chỉ, ghi chú hay ghi chú nội bộ. Giới hạn 10 lần/15 phút/IP để không dò được mã.
 - A10. Ghi chú nội bộ của tiệm trên đơn không bao giờ hiện cho khách. CSV đơn hàng chứa dữ liệu cá nhân (xem P9): chỉ chủ tiệm tải được, và nên xoá sau khi dùng.
 - A11. Logo và favicon nhận JPG/PNG/WebP/GIF (được đổi sang WebP như mọi ảnh); **chưa nhận SVG**. Chưa đặt logo thì header chỉ hiện tên tiệm; chưa đặt favicon thì dùng biểu tượng mặc định của Next.
+- A12. **Giao diện sáng/tối**: nút chuyển ở đầu trang (site công khai) và trong sidebar admin. Mặc định theo cài đặt hệ điều hành của trình duyệt ở lần vào đầu tiên; lựa chọn sau đó lưu ở `localStorage` (không phải cookie, nên chưa đồng bộ giữa các thiết bị và chưa có ở bản HTML render trên máy chủ trước khi JS chạy — một script nhỏ ở `<head>` gán trước khi trang vẽ nên không bị nháy sai màu). Kỹ thuật: chỉ đổi giá trị các biến màu CSS (`--color-*`), không thêm class `dark:` vào từng component, nên áp dụng cho toàn bộ site kể cả admin mà không phải sửa từng trang. Thanh trên cùng, nút "lên đầu trang" và khối màu cố định luôn giữ nguyên màu nâu đậm ở cả hai chế độ (không phải màu nền trang, nên không đổi theo).
+- A13. **Tải ảnh chậm (lazy load)**: đã có sẵn cho ảnh công khai từ trước (chỉ ảnh đầu trang chủ tải ngay, còn lại tải khi cuộn tới; bản đồ Google cũng lazy); bổ sung thêm cho ảnh thu nhỏ trong admin (trước đó tải ngay hết dù ở ngoài màn hình).
 - A4. Hạ tầng: 1 VPS, Docker Compose + Caddy, SQLite. Chưa có VPS, chưa build Docker.
 - A5. Ảnh tải lên được chuyển sang WebP tối đa 1600px, đặt tên theo hash; phục vụ thêm các cỡ 320–1280px theo yêu cầu (`?w=`), có cache.
 - A6. Nút menu ngang chỉ hiện từ 1440px; dưới đó dùng nút ☰ (tránh chật/đè logo).
