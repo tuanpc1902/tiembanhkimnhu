@@ -7,25 +7,92 @@
   --color-caramel-dark: #8a5522;
   --color-cocoa: #4a2f22;
   --color-berry: #b5483a;
-  --font-serif: var(--font-serif-loaded), Georgia, serif;
-  --font-sans: var(--font-sans-loaded), system-ui, sans-serif;
+  --font-serif: var(--font-serif-loaded, Georgia), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-sans-loaded, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /*
+   * Type scale. Headings are fluid (they shrink on phones instead of wrapping into five lines) and every step keeps a
+   * line-height of at least 1.25: Vietnamese stacks two diacritics on one letter (ố, ữ, ề) and clips at tighter values.
+   * Small sizes are a touch larger than Tailwind's defaults because 12px Vietnamese is hard to read.
+   */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.7rem;
+  --text-xl: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+  --text-xl--line-height: 1.5;
+  --text-2xl: clamp(1.25rem, 1.1rem + 0.7vw, 1.5rem);
+  --text-2xl--line-height: 1.35;
+  --text-3xl: clamp(1.5rem, 1.25rem + 1.1vw, 1.875rem);
+  --text-3xl--line-height: 1.3;
+  --text-4xl: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+  --text-4xl--line-height: 1.25;
+  --text-5xl: clamp(2rem, 1.5rem + 2.6vw, 3rem);
+  --text-5xl--line-height: 1.2;
 }
 
-body {
-  background: var(--color-cream);
-  color: var(--color-cocoa);
-  font-family: var(--font-sans);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-cocoa);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* A long unbroken word or URL wraps instead of pushing the page wider than the screen. */
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    line-height: 1.3;
+    text-wrap: balance;
+    letter-spacing: -0.005em;
+  }
+
+  /* Form controls do not inherit the page font by default and iOS zooms into inputs below 16px. */
+  input, select, textarea, button {
+    font: inherit;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea {
+    font-size: max(1rem, 16px);
+  }
+
+  img, video, canvas, svg, iframe {
+    max-width: 100%;
+  }
 }
 
-h1, h2, h3 {
-  font-family: var(--font-serif);
+/* Long-form text (pages, blog posts). */
+.prose-content {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
-
-.prose-content p { margin: 0 0 1rem; line-height: 1.7; }
-.prose-content h2 { font-size: 1.5rem; font-weight: 700; margin: 1.5rem 0 0.75rem; }
-.prose-content h3 { font-size: 1.25rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
-.prose-content ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 1rem; }
-.prose-content ol { list-style: decimal; padding-left: 1.25rem; margin: 0 0 1rem; }
-.prose-content a { color: var(--color-caramel-dark); text-decoration: underline; }
-.prose-content img { max-width: 100%; border-radius: 0.75rem; margin: 1rem 0; }
-.prose-content blockquote { border-left: 4px solid var(--color-caramel); padding-left: 1rem; font-style: italic; margin: 0 0 1rem; }
+.prose-content > :first-child { margin-top: 0; }
+.prose-content p { margin: 0 0 1.1rem; }
+.prose-content h2 { font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem); line-height: 1.3; font-weight: 700; margin: 2rem 0 0.75rem; }
+.prose-content h3 { font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.375rem); line-height: 1.35; font-weight: 700; margin: 1.6rem 0 0.6rem; }
+.prose-content h4 { font-size: 1.125rem; line-height: 1.4; font-weight: 700; margin: 1.3rem 0 0.5rem; }
+.prose-content ul { list-style: disc; padding-left: 1.4rem; margin: 0 0 1.1rem; }
+.prose-content ol { list-style: decimal; padding-left: 1.4rem; margin: 0 0 1.1rem; }
+.prose-content li { margin: 0.25rem 0; }
+.prose-content li > p { margin-bottom: 0.4rem; }
+.prose-content a { color: var(--color-caramel-dark); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.prose-content img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1.25rem auto; }
+.prose-content blockquote { border-left: 4px solid var(--color-caramel); padding-left: 1rem; font-style: italic; margin: 0 0 1.1rem; }
+.prose-content hr { border: 0; border-top: 1px solid rgb(74 47 34 / 0.15); margin: 2rem 0; }
+.prose-content pre { overflow-x: auto; max-width: 100%; padding: 0.9rem 1rem; border-radius: 0.6rem; background: rgb(74 47 34 / 0.06); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.1rem; }
+.prose-content code { font-size: 0.9em; overflow-wrap: anywhere; }

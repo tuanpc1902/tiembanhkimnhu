@@ -1,9 +1,9 @@
 import { inputCls, labelCls } from './styles';
 
 export function Field({
-  label, name, defaultValue = '', type = 'text', hint, textarea = false, rows = 4, placeholder,
+  label, name, defaultValue = '', type = 'text', hint, textarea = false, rows = 4, placeholder, autoComplete,
 }: {
-  label: string; name: string; defaultValue?: string | number; type?: string; hint?: string; textarea?: boolean; rows?: number; placeholder?: string;
+  label: string; name: string; defaultValue?: string | number; type?: string; hint?: string; textarea?: boolean; rows?: number; placeholder?: string; autoComplete?: string;
 }) {
   return (
     <div>
@@ -11,17 +11,17 @@ export function Field({
       {textarea ? (
         <textarea id={name} name={name} defaultValue={defaultValue} rows={rows} placeholder={placeholder} className={inputCls} />
       ) : (
-        <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} className={inputCls} />
+        <input id={name} name={name} type={type} defaultValue={defaultValue} placeholder={placeholder} autoComplete={autoComplete} className={inputCls} />
       )}
-      {hint && <p className="mt-1 text-xs text-cocoa/60">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-cocoa/75">{hint}</p>}
     </div>
   );
 }
 
-export function Check({ label, name, defaultChecked = false }: { label: string; name: string; defaultChecked?: boolean }) {
+export function Check({ label, name, defaultChecked = false, value }: { label: string; name: string; defaultChecked?: boolean; value?: string }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4" /> {label}
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="h-4 w-4" /> {label}
     </label>
   );
 }

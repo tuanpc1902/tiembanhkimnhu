@@ -1,8 +1,9 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { categories, menuItemTranslations, menuItems } from '@/db/schema';
+import { categories, menuItemImages, menuItemTranslations, menuItems } from '@/db/schema';
 import { localize } from '@/lib/i18n/localize';
 import type { Locale } from '@/lib/i18n/locales';
+import { MAX_EXTRA_IMAGES, MAX_PRICE } from '@/lib/limits';
 import { foldText } from '@/lib/slug';
 import { isUploadPath } from '@/lib/uploads/path';
 import { flattenCategoryTree, listCategoryTree } from './categories';
@@ -17,6 +18,8 @@ export type MenuItemInput = {
   image: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
+  /** Extra photos after the main one. Omit to leave the saved ones unchanged; an array replaces them. */
+  extraImages?: string[];
   text: TranslationInput<'name' | 'description'>;
 };
 
@@ -34,8 +37,14 @@ export type LocalizedMenuItem = {
 export type MenuSection = { categoryId: number; slug: string; title: string; isSeasonal: boolean; items: LocalizedMenuItem[] };
 
 export function saveMenuItem(input: MenuItemInput): number {
-  if (!Number.isInteger(input.price) || input.price < 0) throw new ValidationError('Giá phải là số nguyên không âm (VND). Nhập 0 để hiển thị "Liên hệ".');
+  if (!Number.isInteger(input.price) || input.price < 0 || input.price > MAX_PRICE) {
+    throw new ValidationError(`Giá phải là số nguyên từ 0 đến ${MAX_PRICE.toLocaleString('vi-VN')} (VND). Nhập 0 để hiển thị "Liên hệ".`);
+  }
   if (input.image !== null && !isUploadPath(input.image)) throw new ValidationError('Ảnh không hợp lệ.');
+  if (input.extraImages) {
+    if (input.extraImages.length > MAX_EXTRA_IMAGES) throw new ValidationError(`Tối đa ${MAX_EXTRA_IMAGES} ảnh phụ cho mỗi món.`);
+    if (!input.extraImages.every(isUploadPath)) throw new ValidationError('Ảnh phụ không hợp lệ.');
+  }
   const rows = normalizeTranslations(input.text, FIELDS, ['name'], 'Món');
   return getDb().transaction((tx) => {
     if (!tx.select({ id: categories.id }).from(categories).where(eq(categories.id, input.categoryId)).get()) {
@@ -50,6 +59,9 @@ export function saveMenuItem(input: MenuItemInput): number {
     };
     let id = input.id;
     if (id !== undefined) {
+      if (!tx.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.id, id)).get()) {
+        throw new ValidationError('Món này đã bị xoá ở nơi khác. Hãy tải lại trang.');
+      }
       tx.update(menuItems).set(values).where(eq(menuItems.id, id)).run();
     } else {
       const max = tx.select({ m: sql<number>`coalesce(max(${menuItems.sortOrder}), 0)` }).from(menuItems).get()?.m ?? 0;
@@ -59,11 +71,17 @@ export function saveMenuItem(input: MenuItemInput): number {
     tx.insert(menuItemTranslations)
       .values(rows.map((r) => ({ menuItemId: id as number, locale: r.locale, name: r.name, description: r.description })))
       .run();
+    if (input.extraImages) {
+      tx.delete(menuItemImages).where(eq(menuItemImages.menuItemId, id)).run();
+      if (input.extraImages.length) {
+        tx.insert(menuItemImages).values(input.extraImages.map((image, i) => ({ menuItemId: id as number, image, sortOrder: i }))).run();
+      }
+    }
     return id;
   });
 }
 
-function loadLocalized(locale: Locale): LocalizedMenuItem[] {
+export function loadLocalized(locale: Locale): LocalizedMenuItem[] {
   const db = getDb();
   const items = db.select().from(menuItems).orderBy(asc(menuItems.sortOrder), asc(menuItems.id)).all();
   const trans = db.select().from(menuItemTranslations).all();
@@ -94,22 +112,6 @@ export function listMenuItems(
   return opts.limit ? items.slice(0, opts.limit) : items;
 }
 
-export function getMenuSections(locale: Locale): MenuSection[] {
-  const items = loadLocalized(locale);
-  const sections: MenuSection[] = [];
-  for (const root of listCategoryTree(locale)) {
-    const entries = [
-      { cat: root, title: root.name },
-      ...root.children.map((c) => ({ cat: c, title: `${root.name} › ${c.name}` })),
-    ];
-    for (const { cat, title } of entries) {
-      const inCat = items.filter((i) => i.categoryId === cat.id);
-      if (inCat.length) sections.push({ categoryId: cat.id, slug: cat.slug, title, isSeasonal: cat.isSeasonal, items: inCat });
-    }
-  }
-  return sections;
-}
-
 export function listMenuItemsAdmin(opts: { q?: string; categoryId?: number } = {}): Array<LocalizedMenuItem & { categoryName: string }> {
   const names = new Map(flattenCategoryTree(listCategoryTree('vi', { includeInactive: true })).map((c) => [c.id, c.label]));
   const needle = foldText(opts.q ?? '');
@@ -123,7 +125,17 @@ export function getMenuItemForEdit(id: number) {
   const i = db.select().from(menuItems).where(eq(menuItems.id, id)).get();
   if (!i) return undefined;
   const rows = db.select().from(menuItemTranslations).where(eq(menuItemTranslations.menuItemId, id)).all();
-  return { ...i, text: toTranslationInput(rows, FIELDS) };
+  return { ...i, extraImages: extraImagesOf(id), text: toTranslationInput(rows, FIELDS) };
+}
+
+export function extraImagesOf(id: number): string[] {
+  return getDb()
+    .select({ image: menuItemImages.image })
+    .from(menuItemImages)
+    .where(eq(menuItemImages.menuItemId, id))
+    .orderBy(asc(menuItemImages.sortOrder), asc(menuItemImages.id))
+    .all()
+    .map((r) => r.image);
 }
 
 export function deleteMenuItem(id: number): string | null {
@@ -146,4 +158,67 @@ export function findMenuItemByName(categoryId: number, viName: string): number |
     .innerJoin(menuItemTranslations, eq(menuItemTranslations.menuItemId, menuItems.id))
     .where(and(eq(menuItems.categoryId, categoryId), eq(menuItemTranslations.locale, 'vi'), eq(menuItemTranslations.name, viName)))
     .get()?.id;
+}
+
+export type BulkPatch = { categoryId?: number; isAvailable?: boolean; isFeatured?: boolean };
+
+/** Applies one change to many items at once. Returns how many items were updated (unknown ids are ignored). */
+export function bulkUpdateMenuItems(ids: number[], patch: BulkPatch): number {
+  if (ids.length === 0) throw new ValidationError('Hãy chọn ít nhất một món.');
+  const set: BulkPatch = {};
+  if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
+  if (patch.isAvailable !== undefined) set.isAvailable = patch.isAvailable;
+  if (patch.isFeatured !== undefined) set.isFeatured = patch.isFeatured;
+  if (Object.keys(set).length === 0) throw new ValidationError('Không có thay đổi nào để áp dụng.');
+  return getDb().transaction((tx) => {
+    if (set.categoryId !== undefined && !tx.select({ id: categories.id }).from(categories).where(eq(categories.id, set.categoryId)).get()) {
+      throw new ValidationError('Danh mục không tồn tại.');
+    }
+    return tx.update(menuItems).set(set).where(inArray(menuItems.id, ids)).run().changes;
+  });
+}
+
+export type NeedsEnglish = { id: number; name: string; description: string; enDescription: string; image: string | null };
+
+/** Items whose English name is still empty, in menu order, with their Vietnamese text for reference. */
+export function listMenuNeedingEnglish(limit?: number): NeedsEnglish[] {
+  const db = getDb();
+  const items = db.select().from(menuItems).orderBy(asc(menuItems.sortOrder), asc(menuItems.id)).all();
+  const trans = db.select().from(menuItemTranslations).all();
+  const out: NeedsEnglish[] = [];
+  for (const i of items) {
+    const en = trans.find((t) => t.menuItemId === i.id && t.locale === 'en');
+    if (en && en.name.trim() !== '') continue;
+    const vi = trans.find((t) => t.menuItemId === i.id && t.locale === 'vi');
+    // An English description can exist without an English name (the full form allows it); show it so it is not lost on save.
+    out.push({ id: i.id, name: vi?.name ?? '', description: vi?.description ?? '', enDescription: en?.description ?? '', image: i.image });
+  }
+  return limit ? out.slice(0, limit) : out;
+}
+
+/** Saves only the English text of one item; the Vietnamese text is untouched. Empty text removes the English row. */
+export function saveMenuItemEnglish(id: number, text: { name: string; description: string }): void {
+  const name = text.name.trim();
+  const description = text.description.trim();
+  getDb().transaction((tx) => {
+    if (!tx.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.id, id)).get()) {
+      throw new ValidationError('Món này không còn tồn tại. Hãy tải lại trang.');
+    }
+    tx.delete(menuItemTranslations).where(and(eq(menuItemTranslations.menuItemId, id), eq(menuItemTranslations.locale, 'en'))).run();
+    if (name || description) tx.insert(menuItemTranslations).values({ menuItemId: id, locale: 'en', name, description }).run();
+  });
+}
+
+/** Deletes many items. Returns how many were removed and every photo path they used (main and extra, once each). */
+export function bulkDeleteMenuItems(ids: number[]): { count: number; images: string[] } {
+  if (ids.length === 0) throw new ValidationError('Hãy chọn ít nhất một món.');
+  return getDb().transaction((tx) => {
+    const rows = tx.select({ id: menuItems.id, image: menuItems.image }).from(menuItems).where(inArray(menuItems.id, ids)).all();
+    if (rows.length === 0) return { count: 0, images: [] };
+    const found = rows.map((r) => r.id);
+    const extras = tx.select({ image: menuItemImages.image }).from(menuItemImages).where(inArray(menuItemImages.menuItemId, found)).all();
+    const images = [...new Set([...rows.map((r) => r.image), ...extras.map((e) => e.image)].filter((p): p is string => !!p))];
+    tx.delete(menuItems).where(inArray(menuItems.id, found)).run(); // translations and extra photo rows cascade
+    return { count: rows.length, images };
+  });
 }

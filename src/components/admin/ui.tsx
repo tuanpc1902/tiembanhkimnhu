@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, startTransition, useActionState, useContext, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/lib/admin/action-helpers';
 import { btnCls, btnDangerCls } from './styles';
@@ -12,15 +12,29 @@ const FormCtx = createContext<{ state: ActionState; pending: boolean }>({ state:
  * form action, even one that returned a validation error, which would wipe what the admin typed.
  */
 export function AdminForm({
-  action, className, children,
+  action, className, id, children,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   className?: string;
+  id?: string;
   children: ReactNode;
 }) {
   const [state, dispatch, pending] = useActionState(action, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Fields are not reset after a save (so a validation error keeps what was typed), but a *successful* save must not
+  // leave a chosen file or typed passwords behind: they would be sent again with the next save.
+  useEffect(() => {
+    if (!state?.ok) return;
+    formRef.current?.querySelectorAll<HTMLInputElement>('input[type="file"], input[type="password"]').forEach((el) => {
+      el.value = '';
+    });
+  }, [state]);
+
   return (
     <form
+      ref={formRef}
+      id={id}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
@@ -33,12 +47,21 @@ export function AdminForm({
   );
 }
 
-export function SubmitButton({ children = 'Lưu', className = '' }: { children?: ReactNode; className?: string }) {
+export function SubmitButton({
+  children = 'Lưu',
+  className = '',
+  onClick,
+}: {
+  children?: ReactNode;
+  className?: string;
+  /** Called before the form submits; calling preventDefault() cancels the submit (e.g. a declined confirmation). */
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+}) {
   const { pending: formPending } = useFormStatus(); // plain <form action> usages
   const { pending: adminPending } = useContext(FormCtx); // <AdminForm> usages
   const pending = formPending || adminPending;
   return (
-    <button type="submit" disabled={pending} className={`${btnCls} ${className}`}>
+    <button type="submit" disabled={pending} onClick={onClick} className={`${btnCls} ${className}`}>
       {pending ? 'Đang lưu…' : children}
     </button>
   );

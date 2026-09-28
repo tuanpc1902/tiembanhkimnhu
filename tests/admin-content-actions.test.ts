@@ -122,6 +122,31 @@ describe('news actions', () => {
     expect(uploadedFiles()).toHaveLength(0);
   });
 
+  it('schedules a post for a future Vietnam-time date: saved, but not public until then', async () => {
+    const future = new Date(Date.now() + 3 * 86_400_000 + 3_600_000);
+    const value = new Date(future.getTime() + 7 * 3_600_000).toISOString().slice(0, 16); // what the datetime-local field holds
+    await expect(savePostAction(undefined, form({ ...base, status: 'published', publishedAt: value }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(listPosts('vi', { publishedOnly: true })).toHaveLength(0);
+    const [post] = listPosts('vi', {});
+    expect(post.publishedAt).toBe(Date.parse(value + ':00.000Z') - 7 * 3_600_000);
+    expect(listPosts('vi', { publishedOnly: true }, post.publishedAt! + 1000)).toHaveLength(1);
+  });
+
+  it('back-dates a post and keeps the chosen date on later saves; a blank date keeps the saved one', async () => {
+    await expect(savePostAction(undefined, form({ ...base, status: 'published', publishedAt: '2024-05-06T08:00' }))).rejects.toThrow('NEXT_REDIRECT');
+    const [post] = listPosts('vi', { publishedOnly: true });
+    expect(post.publishedAt).toBe(Date.UTC(2024, 4, 6, 1, 0));
+    await expect(savePostAction(undefined, form({ ...base, id: String(post.id), status: 'published', publishedAt: '' }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(listPosts('vi', { publishedOnly: true })[0].publishedAt).toBe(post.publishedAt);
+  });
+
+  it('rejects a malformed date without saving or leaving the cover behind', async () => {
+    const r = await savePostAction(undefined, form({ ...base, status: 'published', publishedAt: 'ngày mai', image: await pngFile('#f00') }));
+    expect(r).toHaveProperty('error');
+    expect(listPosts('vi', {})).toHaveLength(0);
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
   it('deletes a post and its cover', async () => {
     await expect(savePostAction(undefined, form({ ...base, status: 'published', image: await pngFile('#f00') }))).rejects.toThrow('NEXT_REDIRECT');
     const [post] = listPosts('vi', {});
@@ -148,6 +173,63 @@ describe('page and settings actions', () => {
     const en = getSettings('en');
     expect(en).toMatchObject({ phone: '0344 777 818', seasonalBannerEnabled: '1', tagline: 'Fresh cakes' });
     expect(en.certifications).toBe('ISO 22000:2018\nVSATTP');
+  });
+
+  it('uploads, replaces and removes the hero image, deleting files nobody uses', async () => {
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#f00') }));
+    const first = getSettings('vi').heroImage;
+    expect(first).toMatch(/\.webp$/);
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ phone: '0344777818' })); // saving without touching the photo keeps it
+    expect(getSettings('vi').heroImage).toBe(first);
+
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#00f') }));
+    expect(getSettings('vi').heroImage).not.toBe(first);
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ removeHero: 'on' }));
+    expect(getSettings('vi').heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('uploads and removes the logo and the favicon independently of each other and of the hero image', async () => {
+    await saveSettingsAction(undefined, form({ logoFile: await pngFile('#f00'), faviconFile: await pngFile('#0f0') }));
+    const s = getSettings('vi');
+    expect(s.logo).toMatch(/[.]webp$/);
+    expect(s.favicon).toMatch(/[.]webp$/);
+    expect(s.heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(2);
+
+    await saveSettingsAction(undefined, form({ removeLogo: 'on' }));
+    expect(getSettings('vi')).toMatchObject({ logo: '', favicon: s.favicon });
+    expect(uploadedFiles()).toHaveLength(1);
+
+    await saveSettingsAction(undefined, form({ removeFavicon: 'on' }));
+    expect(getSettings('vi').favicon).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('saves nothing and leaves no stray file when one of several pictures is not an image', async () => {
+    const r = await saveSettingsAction(undefined, form({ logoFile: await pngFile('#f00'), faviconFile: new File(['<svg/>'], 'a.png', { type: 'image/png' }) }));
+    expect(r).toHaveProperty('error');
+    expect(getSettings('vi')).toMatchObject({ logo: '', favicon: '' });
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('lets an explicit removal win when a file is still selected in the form', async () => {
+    await saveSettingsAction(undefined, form({ heroFile: await pngFile('#f00') }));
+    expect(uploadedFiles()).toHaveLength(1);
+    await saveSettingsAction(undefined, form({ removeHero: 'on', heroFile: await pngFile('#f00') }));
+    expect(getSettings('vi').heroImage).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
+  });
+
+  it('rejects a non-image hero upload and saves nothing', async () => {
+    const r = await saveSettingsAction(undefined, form({ phone: '0344777818', heroFile: new File(['<svg/>'], 'a.jpg', { type: 'image/jpeg' }) }));
+    expect(r).toHaveProperty('error');
+    expect(getSettings('vi').phone).toBe('');
+    expect(uploadedFiles()).toHaveLength(0);
   });
 
   it('rejects javascript: URLs and saves nothing', async () => {

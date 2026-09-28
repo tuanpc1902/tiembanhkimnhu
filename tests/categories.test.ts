@@ -56,13 +56,20 @@ describe('categories', () => {
   it('refuses to delete a category that has items or children', () => {
     const a = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: name('A') });
     saveCategory({ parentId: a, isSeasonal: false, isActive: true, name: name('B') });
-    expect(() => deleteCategory(a)).toThrow(ValidationError);
+    expect(() => deleteCategory(a)).toThrow(expect.objectContaining({ code: 'category-has-children' }));
     const c = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: name('C') });
     saveMenuItem({ categoryId: c, price: 1000, image: null, isAvailable: true, isFeatured: false, text: { vi: { name: 'X', description: '' }, en: { name: '', description: '' } } });
-    expect(() => deleteCategory(c)).toThrow(ValidationError);
+    expect(() => deleteCategory(c)).toThrow(expect.objectContaining({ code: 'category-has-items' }));
     const d = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: name('D') });
     deleteCategory(d);
     expect(getCategoryForEdit(d)).toBeUndefined();
+  });
+
+  it('refuses to update a category that was deleted in the meantime', () => {
+    const a = saveCategory({ parentId: null, isSeasonal: false, isActive: true, name: name('A') });
+    deleteCategory(a);
+    expect(() => saveCategory({ id: a, parentId: null, isSeasonal: false, isActive: true, name: name('A2') })).toThrow(ValidationError);
+    expect(getCategoryForEdit(a)).toBeUndefined();
   });
 
   it('reorders siblings', () => {

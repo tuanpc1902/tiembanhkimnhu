@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ValidationError } from '@/lib/content/translations';
-import { str, optionalInt, bool, money, translations, parseIds, fileBytes, filesBytes } from '@/lib/admin/form';
+import { str, optionalInt, bool, money, translations, parseIds, fileBytes, filesBytes, firstString, intParam } from '@/lib/admin/form';
 
 const fd = (entries: Record<string, string>) => {
   const f = new FormData();
@@ -33,6 +33,24 @@ describe('admin form helpers', () => {
     expect(money(fd({ p: '12abc' }), 'p')).toBeNaN();
     expect(money(fd({ p: '-5' }), 'p')).toBeNaN();
     expect(money(fd({}), 'p')).toBeNaN();
+  });
+
+  it('money rejects decimals, misplaced separators and absurd amounts', () => {
+    for (const bad of ['12.5', '12,5', '10.00', '1.2345', '1..000', '99999999999999999999999', '1000000001']) {
+      expect(money(fd({ p: bad }), 'p'), bad).toBeNaN();
+    }
+    expect(money(fd({ p: '1 350 000' }), 'p')).toBe(1350000);
+    expect(money(fd({ p: '1000000000' }), 'p')).toBe(1_000_000_000);
+    expect(money(fd({ p: '999' }), 'p')).toBe(999);
+  });
+
+  it('firstString and intParam tolerate repeated or malformed query values', () => {
+    expect(firstString('a')).toBe('a');
+    expect(firstString(['a', 'b'])).toBe('a');
+    expect(firstString(undefined)).toBeUndefined();
+    expect(intParam('12')).toBe(12);
+    expect(intParam(['7', '8'])).toBe(7);
+    for (const bad of ['abc', '-1', '1.5', '', undefined, ['x']]) expect(intParam(bad as never)).toBeUndefined();
   });
 
   it('translations reads <field>_<locale> pairs', () => {

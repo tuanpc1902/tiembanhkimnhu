@@ -1,6 +1,22 @@
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n/locales';
 import { LEGACY_PAGES, LEGACY_POST_SLUGS } from './legacy-urls';
 
+// Old pages that now have a real equivalent (checked before the generated table, which maps most pages to the menu).
+const PAGE_OVERRIDES: Record<string, string> = {
+  'chinh-sach': '/vi/p/returns',
+  'chinh-sach-bao-mat': '/vi/p/privacy',
+  'chinh-sach-kiem-hang': '/vi/p/inspection',
+  'dieu-khoan-va-dich-vu': '/vi/p/terms',
+  'phuong-thuc-van-chuyen': '/vi/p/shipping',
+  'phuong-thuc-thanh-toan': '/vi/p/payment',
+  'chinh-sach-bao-mat-thanh-toan': '/vi/p/paymentsecurity',
+  'tuyen-dung-viec-lam': '/vi/p/careers',
+  'day-nghe-lam-banh': '/vi/p/classes',
+  'ho-so-cong-bo': '/vi/p/announcements',
+  'cung-cap-banh-cho-quan-ca-phe-nha-hang': '/vi/p/cafesupply',
+  'chia-se-kien-thuc': '/vi/news',
+};
+
 export function pickLocale(acceptLanguage: string | null | undefined): Locale {
   for (const part of (acceptLanguage ?? '').split(',')) {
     const lang = part.split(';')[0].trim().toLowerCase().slice(0, 2);
@@ -31,8 +47,9 @@ export function legacyRedirect(pathname: string): string | null {
   // Exact tables first: old page/post slugs share prefixes, so regexes alone cannot tell them apart.
   const slug = p.slice(1);
   if (slug && !slug.includes('/')) {
+    if (Object.hasOwn(PAGE_OVERRIDES, slug)) return PAGE_OVERRIDES[slug];
     if (Object.hasOwn(LEGACY_PAGES, slug)) return LEGACY_PAGES[slug];
-    if (LEGACY_POST_SLUGS.has(slug)) return '/vi/news';
+    if (LEGACY_POST_SLUGS.has(slug)) return `/vi/news/${slug}`; // the news page falls back to the list for posts that were not imported
   }
   for (const rule of LEGACY_RULES) if (rule.test.test(p)) return rule.to;
   return null;

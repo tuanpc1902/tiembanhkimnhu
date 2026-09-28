@@ -1,10 +1,7 @@
 import { ValidationError, type TranslationInput } from '@/lib/content/translations';
+import { firstString, intParam, str } from '@/lib/request-input';
 import { LOCALES } from '@/lib/i18n/locales';
-
-export function str(fd: FormData, name: string): string {
-  const v = fd.get(name);
-  return typeof v === 'string' ? v.trim() : '';
-}
+import { MAX_PRICE } from '@/lib/limits';
 
 export function optionalInt(fd: FormData, name: string): number | null {
   const v = str(fd, name);
@@ -15,9 +12,15 @@ export function optionalInt(fd: FormData, name: string): number | null {
 
 export const bool = (fd: FormData, name: string): boolean => fd.get(name) === 'on';
 
+/**
+ * Reads a VND amount. Separators are accepted only as thousands groups ("1.350.000", "1,350,000", "1 350 000"),
+ * so "12.5" is rejected instead of being read as 125; amounts above MAX_PRICE are rejected too.
+ */
 export function money(fd: FormData, name: string): number {
-  const digits = str(fd, name).replace(/[.,\s]/g, '');
-  return /^\d+$/.test(digits) ? Number(digits) : NaN;
+  const raw = str(fd, name);
+  if (!/^(\d{1,3}([.,\s]\d{3})+|\d+)$/.test(raw)) return NaN;
+  const value = Number(raw.replace(/[.,\s]/g, ''));
+  return value <= MAX_PRICE ? value : NaN;
 }
 
 export function translations<F extends string>(fd: FormData, fields: readonly F[]): TranslationInput<F> {
@@ -48,3 +51,6 @@ export async function filesBytes(fd: FormData, name: string): Promise<Uint8Array
   }
   return out;
 }
+
+// Re-exported so admin code keeps importing its form helpers from one place.
+export { firstString, intParam, str };

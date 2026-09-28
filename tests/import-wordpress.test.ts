@@ -11,6 +11,7 @@ describe('stripHtml', () => {
     expect(stripHtml('<p>Bánh &amp; kem&nbsp;ngon</p><ul><li>a</li></ul>')).toBe('Bánh & kem ngon a');
     expect(stripHtml('<script>alert(1)</script>Xin chào')).toBe('Xin chào');
     expect(stripHtml('Tiramisu &#8211; 6&quot;')).toBe('Tiramisu – 6"');
+    expect(stripHtml('Hiểu&hellip; &ldquo;Kim Như&rdquo;')).toBe('Hiểu… “Kim Như”');
   });
 });
 

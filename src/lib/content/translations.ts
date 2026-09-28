@@ -1,6 +1,14 @@
 import { LOCALES, type Locale } from '@/lib/i18n/locales';
 
-export class ValidationError extends Error {}
+export class ValidationError extends Error {
+  /** Optional stable identifier so a page can map it to its own message instead of echoing text from a URL. */
+  constructor(
+    message: string,
+    public readonly code?: string,
+  ) {
+    super(message);
+  }
+}
 
 export type TranslationInput<F extends string> = Record<Locale, Record<F, string>>;
 export type TranslationRow<F extends string> = { locale: Locale } & Record<F, string>;

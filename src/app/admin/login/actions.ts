@@ -9,6 +9,8 @@ import { SESSION_COOKIE, deleteSession } from '@/lib/auth/session';
 
 export async function loginAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const h = await headers();
+  // Rate limiting is keyed on this IP. It is only trustworthy behind the shipped Caddy, which overwrites any
+  // client-supplied X-Forwarded-For; see DEPLOY.md before putting another proxy in front.
   const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown';
   const result = await attemptLogin({ email: str(fd, 'email'), password: String(fd.get('password') ?? ''), ip });
   if (!result.ok) {

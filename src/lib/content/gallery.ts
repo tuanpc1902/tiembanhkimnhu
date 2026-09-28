@@ -43,6 +43,9 @@ export function saveGalleryCaption(id: number, caption: TranslationInput<'captio
   // Captions are optional in both languages, so nothing is required.
   const rows = normalizeTranslations(caption, FIELDS, [], 'Chú thích').filter((r) => r.caption !== '');
   getDb().transaction((tx) => {
+    if (!tx.select({ id: galleryImages.id }).from(galleryImages).where(eq(galleryImages.id, id)).get()) {
+      throw new ValidationError('Ảnh này đã bị xoá ở nơi khác. Hãy tải lại trang.');
+    }
     tx.delete(galleryImageTranslations).where(eq(galleryImageTranslations.galleryImageId, id)).run();
     if (rows.length) tx.insert(galleryImageTranslations).values(rows.map((r) => ({ galleryImageId: id, locale: r.locale, caption: r.caption }))).run();
   });

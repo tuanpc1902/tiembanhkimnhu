@@ -33,7 +33,7 @@ describe('settings', () => {
   });
 
   it('rejects non-http(s) URLs, including javascript:', () => {
-    for (const key of ['zalo', 'facebook', 'tiktok', 'mapLink'] as const) {
+    for (const key of ['zalo', 'facebook', 'facebookBao', 'tiktok', 'mapLink'] as const) {
       const bad = blank();
       bad.plain[key] = 'javascript:alert(1)';
       expect(() => saveSettings(bad)).toThrow(ValidationError);
@@ -41,6 +41,33 @@ describe('settings', () => {
     const good = blank();
     good.plain.facebook = 'https://facebook.com/tiembanhkimnhu';
     expect(() => saveSettings(good)).not.toThrow();
+  });
+
+  it('stores a hero image path and rejects anything that is not an upload path', () => {
+    const ok = blank();
+    ok.plain.heroImage = '2026/09/0123456789abcdef.webp';
+    saveSettings(ok);
+    expect(getSettings('vi').heroImage).toBe('2026/09/0123456789abcdef.webp');
+    for (const bad of ['../../etc/passwd', 'https://evil.example/x.png', 'javascript:alert(1)']) {
+      const s = blank();
+      s.plain.heroImage = bad;
+      expect(() => saveSettings(s)).toThrow(ValidationError);
+    }
+  });
+
+  it('stores a logo and a favicon the same way, and rejects paths that are not uploads', () => {
+    const ok = blank();
+    ok.plain.logo = '2026/09/aaaaaaaaaaaaaaaa.webp';
+    ok.plain.favicon = '2026/09/bbbbbbbbbbbbbbbb.webp';
+    saveSettings(ok);
+    expect(getSettings('vi')).toMatchObject({ logo: '2026/09/aaaaaaaaaaaaaaaa.webp', favicon: '2026/09/bbbbbbbbbbbbbbbb.webp' });
+    for (const key of ['logo', 'favicon'] as const) {
+      for (const bad of ['../../etc/passwd', 'https://evil.example/x.png', 'javascript:alert(1)']) {
+        const s = blank();
+        s.plain[key] = bad;
+        expect(() => saveSettings(s), `${key}: ${bad}`).toThrow(ValidationError);
+      }
+    }
   });
 
   it('rejects malformed phone and email', () => {

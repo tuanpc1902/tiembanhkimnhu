@@ -8,6 +8,34 @@
       "when": 1790209797289,
       "tag": "0000_wet_surge",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790263726107,
+      "tag": "0001_thin_blindfold",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790264576303,
+      "tag": "0002_short_flatman",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1790353024648,
+      "tag": "0003_illegal_xavin",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1790438336639,
+      "tag": "0004_spooky_stryfe",
+      "breakpoints": true
     }
   ]
 }

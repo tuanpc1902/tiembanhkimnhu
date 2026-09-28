@@ -1,3 +1,4 @@
+import { PAGE_GROUP, type PageKey } from '@/lib/content/page-keys';
 import type { Locale } from '@/lib/i18n/locales';
 
 export const SHOP_NAME = 'Tiệm Bánh Kim Như';
@@ -15,4 +16,14 @@ export function formatPrice(price: number, locale: Locale): string | null {
 
 export function formatDate(ms: number, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(ms);
+}
+
+/** Date and time in Vietnam time (the shop's clock), e.g. for admin lists of messages and scheduled posts. */
+export function formatDateTime(ms: number, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(ms);
+}
+
+/** Public URL of a content page: the three main pages have their own routes, the rest live under /p/<key>. */
+export function pageHref(locale: Locale, key: PageKey): string {
+  return PAGE_GROUP[key] === 'main' ? localePath(locale, `/${key}`) : localePath(locale, `/p/${key}`);
 }

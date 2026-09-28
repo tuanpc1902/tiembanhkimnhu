@@ -19,6 +19,13 @@ describe('slugify', () => {
     expect(s.endsWith('-')).toBe(false);
   });
 
+  it('a longer cap can be requested (old blog addresses run past 80 characters)', () => {
+    const long = 'mot-'.repeat(25) + 'het'; // 103 characters
+    expect(slugify(long, 200)).toBe(long);
+    expect(uniqueSlug(long, () => false, 200)).toBe(long);
+    expect(slugify(long).length).toBeLessThanOrEqual(80);
+  });
+
   it('uniqueSlug appends a counter until free', () => {
     const taken = new Set(['banh-kem', 'banh-kem-2']);
     expect(uniqueSlug('Bánh Kem', (s) => taken.has(s))).toBe('banh-kem-3');

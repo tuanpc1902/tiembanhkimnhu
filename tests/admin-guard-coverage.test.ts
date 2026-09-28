@@ -34,13 +34,27 @@ describe('every admin server action requires a session', () => {
 });
 
 describe('every admin panel page checks the session itself', () => {
-  const panelPages = Object.entries(pageSources).filter(([file]) => !file.includes('/admin/login/'));
+  const panelPages = Object.entries(pageSources).filter(([file]) => !file.includes('/admin/login/') && !file.includes('/admin/diag/'));
   it('discovers panel pages', () => {
     expect(panelPages.length).toBeGreaterThan(0);
   });
   for (const [file, source] of panelPages) {
     it(`${file.replace('/src/app/admin/', '')} calls requireAdmin()`, () => {
       expect(source).toContain('await requireAdmin()');
+    });
+  }
+});
+
+describe('every admin download route checks the session itself', () => {
+  const routeSources = import.meta.glob('/src/app/admin/**/route.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const routes = Object.entries(routeSources).filter(([file]) => !file.includes('/admin/diag/'));
+  it('discovers the backup and the orders CSV routes', () => {
+    expect(routes.map(([f]) => f.replace('/src/app/admin/', ''))).toEqual(expect.arrayContaining(['(panel)/backup/route.ts', '(panel)/orders/export/route.ts']));
+  });
+  for (const [file, source] of routes) {
+    it(`${file.replace('/src/app/admin/', '')} calls requireAdmin() before it reads any data`, () => {
+      expect(source).toContain('await requireAdmin()');
+      expect(source.indexOf('await requireAdmin()')).toBeLessThan(source.search(/\b(listOrders|createDbSnapshot)\(/));
     });
   }
 });

@@ -61,7 +61,7 @@ export function MarkdownEditor({ name, label, defaultValue = '' }: { name: strin
         <button type="button" disabled={pending} className={btnGhostCls} onClick={togglePreview}>
           {html === null ? (pending ? 'Đang tạo…' : 'Xem trước') : 'Ẩn xem trước'}
         </button>
-        <span className="text-xs text-cocoa/60">Hỗ trợ Markdown: **đậm**, *nghiêng*, ## tiêu đề, - danh sách.</span>
+        <span className="text-xs text-cocoa/75">Hỗ trợ Markdown: **đậm**, *nghiêng*, ## tiêu đề, - danh sách.</span>
       </div>
       {html !== null && <div className="prose-content mt-3 rounded-lg border border-cocoa/10 bg-white p-4" dangerouslySetInnerHTML={{ __html: html }} />}
     </div>

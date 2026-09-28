@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { adminUsers, sessions } from '@/db/schema';
 import { getConfig } from '@/lib/config';
@@ -35,4 +35,14 @@ export function validateSession(token: string | undefined, now = Date.now()): { 
 
 export function deleteSession(token: string): void {
   getDb().delete(sessions).where(eq(sessions.id, hashToken(token))).run();
+}
+
+/** Signs the user out everywhere, optionally keeping the session identified by exceptToken. */
+export function revokeSessions(userId: number, exceptToken?: string): void {
+  const db = getDb();
+  if (exceptToken) {
+    db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(exceptToken)))).run();
+  } else {
+    db.delete(sessions).where(eq(sessions.userId, userId)).run();
+  }
 }

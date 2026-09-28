@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import { ContactButtons } from '@/components/ContactButtons';
+import { ContactForm } from '@/components/ContactForm';
+import { MapEmbed } from '@/components/MapEmbed';
 import { getSettings } from '@/lib/content/settings';
 import { resolveLocale } from '@/lib/i18n/route';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { withAlternates } from '@/lib/seo-meta';
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: makeT(await resolveLocale(params))('contact.title') };
+  const locale = await resolveLocale(params);
+  return withAlternates(locale, '/contact', { title: makeT(locale)('contact.title') });
 }
 
 export default async function ContactPage({ params }: Props) {
@@ -41,6 +45,24 @@ export default async function ContactPage({ params }: Props) {
           </a>
         </p>
       )}
+      <div className="mt-8">
+        <MapEmbed address={s.address} title={t('contact.mapTitle')} />
+      </div>
+      <div className="mt-10">
+        <ContactForm
+          locale={locale}
+          labels={{
+            title: t('contact.form.title'),
+            name: t('contact.form.name'),
+            phone: t('contact.form.phone'),
+            email: t('contact.form.email'),
+            reach: t('contact.form.reach'),
+            message: t('contact.form.message'),
+            send: t('contact.form.send'),
+            sending: t('contact.form.sending'),
+          }}
+        />
+      </div>
       <div className="mt-8">
         <ContactButtons locale={locale} settings={s} />
       </div>

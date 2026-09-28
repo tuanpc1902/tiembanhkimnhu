@@ -128,3 +128,85 @@ export const sessions = sqliteTable('sessions', {
   userId: integer('user_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
   expiresAt: integer('expires_at').notNull(),
 });
+
+/** Extra photos of a menu item, after its main `image`. */
+export const menuItemImages = sqliteTable('menu_item_images', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  image: text('image').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+/** Messages sent through the public contact form. */
+export const contactMessages = sqliteTable('contact_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  phone: text('phone').notNull().default(''),
+  email: text('email').notNull().default(''),
+  message: text('message').notNull(),
+  locale: text('locale').notNull().default('vi'),
+  createdAt: integer('created_at').notNull(),
+  isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
+});
+
+/** Shoppers who chose to register. Ordering never requires one; an account adds order history, favourites and saved details. */
+export const customers = sqliteTable('customers', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  phone: text('phone').notNull().default(''),
+  address: text('address').notNull().default(''),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+export const customerSessions = sqliteTable('customer_sessions', {
+  id: text('id').primaryKey(), // sha256 of the cookie token
+  customerId: integer('customer_id').notNull().references(() => customers.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at').notNull(),
+});
+
+export const favourites = sqliteTable(
+  'favourites',
+  {
+    customerId: integer('customer_id').notNull().references(() => customers.id, { onDelete: 'cascade' }),
+    menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.customerId, t.menuItemId] })],
+);
+
+export const ORDER_STATUSES = ['new', 'confirmed', 'done', 'cancelled'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const FULFILMENTS = ['pickup', 'delivery'] as const;
+export type Fulfilment = (typeof FULFILMENTS)[number];
+
+/** An order request from the basket. Prices are copied at order time; the shop confirms them with the customer. */
+export const orders = sqliteTable('orders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  code: text('code').notNull().unique(),
+  customerId: integer('customer_id').references(() => customers.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  phone: text('phone').notNull(),
+  address: text('address').notNull().default(''),
+  note: text('note').notNull().default(''),
+  total: integer('total').notNull().default(0),
+  hasUnpriced: integer('has_unpriced', { mode: 'boolean' }).notNull().default(false),
+  status: text('status', { enum: ORDER_STATUSES }).notNull().default('new'),
+  locale: text('locale').notNull().default('vi'),
+  fulfilment: text('fulfilment', { enum: FULFILMENTS }).notNull().default('pickup'),
+  /** When the customer wants the cake (UTC ms), if they said. */
+  neededAt: integer('needed_at'),
+  /** Written by the shop only; never shown to the customer. */
+  staffNote: text('staff_note').notNull().default(''),
+  createdAt: integer('created_at').notNull(),
+});
+
+export const orderItems = sqliteTable('order_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  orderId: integer('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  menuItemId: integer('menu_item_id').references(() => menuItems.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  price: integer('price').notNull(),
+  qty: integer('qty').notNull(),
+});

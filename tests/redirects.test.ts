@@ -37,12 +37,23 @@ describe('legacyRedirect', () => {
     ['/blocks/chan-trang/', '/vi'],
     ['/trang-chu/', '/vi'],
     ['/gio-hang/', '/vi/menu'],
-    ['/chinh-sach-bao-mat/', '/vi/about'],
+    ['/chinh-sach-bao-mat/', '/vi/p/privacy'],
+    ['/chinh-sach/', '/vi/p/returns'],
+    ['/chinh-sach-kiem-hang/', '/vi/p/inspection'],
+    ['/dieu-khoan-va-dich-vu/', '/vi/p/terms'],
+    ['/phuong-thuc-van-chuyen/', '/vi/p/shipping'],
+    ['/phuong-thuc-thanh-toan/', '/vi/p/payment'],
+    ['/chinh-sach-bao-mat-thanh-toan/', '/vi/p/paymentsecurity'],
+    ['/tuyen-dung-viec-lam/', '/vi/p/careers'],
+    ['/day-nghe-lam-banh/', '/vi/p/classes'],
+    ['/ho-so-cong-bo/', '/vi/p/announcements'],
+    ['/cung-cap-banh-cho-quan-ca-phe-nha-hang/', '/vi/p/cafesupply'],
+    ['/chia-se-kien-thuc/', '/vi/news'],
     ['/banh-bao-si-tay-ninh/', '/vi/wholesale'],
     ['/mau-banh-kem-danh-cho-nu/', '/vi/menu#banh-kem'],
-    // a blog post whose slug starts like a page ("banh-kem-...") must go to the news list, not the menu
-    ['/banh-kem-decor-noel-sieu-xinh/', '/vi/news'],
-    ['/mau-banh-kem-bap-sieu-ngon-va-dep-mat-tai-tay-ninh/', '/vi/news'],
+    // a blog post whose slug starts like a page ("banh-kem-...") keeps its own address under /news, not the menu
+    ['/banh-kem-decor-noel-sieu-xinh/', '/vi/news/banh-kem-decor-noel-sieu-xinh'],
+    ['/mau-banh-kem-bap-sieu-ngon-va-dep-mat-tai-tay-ninh/', '/vi/news/mau-banh-kem-bap-sieu-ngon-va-dep-mat-tai-tay-ninh'],
   ])('%s -> %s', (from, to) => {
     expect(legacyRedirect(from)).toBe(to);
   });
