@@ -1,5 +1,8 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
+# better-sqlite3 and sharp compile native addons on install when no prebuilt binary matches this image;
+# python3/make/g++ are only needed here, not in the final runner stage.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci
 
