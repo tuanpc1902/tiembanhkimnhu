@@ -38,7 +38,9 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
         <button className={btnGhostCls}>Lọc</button>
       </form>
       {!canReorder && <p className="text-sm text-cocoa/75">Bỏ bộ lọc để kéo thả sắp xếp thứ tự.</p>}
-      {items.length > 0 && <BulkToolbar categories={categories} />}
+      {/* Always mounted, even with zero items: a bulk delete that empties the filtered list must not unmount the
+          very form holding its own "Đã xoá N món." confirmation right as it would show. */}
+      <BulkToolbar categories={categories} />
       {items.length === 0 ? (
         <p>Chưa có món nào.</p>
       ) : (

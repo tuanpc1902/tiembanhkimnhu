@@ -246,6 +246,16 @@ test('the menu page reveals items a page at a time instead of all at once', asyn
   while (await more.isVisible()) await more.click();
   await expect(cards.filter({ hasText: 'Món phân trang e2e 00' })).toBeVisible();
   await expect(cards.filter({ hasText: 'Món phân trang e2e 20' })).toBeVisible();
+
+  // clean up: 21 extra items in one category would push later tests' items past the first page too. The search
+  // box isolates exactly these 21 (nothing else is named this way), so "select all" only catches them.
+  await page.goto('/admin/menu?q=' + encodeURIComponent('Món phân trang e2e'));
+  await expect(page.locator('input[name="ids"]')).toHaveCount(21);
+  await page.getByRole('button', { name: 'Chọn / bỏ chọn tất cả' }).click();
+  await page.getByLabel('Thao tác hàng loạt').selectOption('delete');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Áp dụng cho món đã chọn' }).click();
+  await expect(page.getByText('Đã xoá 21 món.')).toBeVisible({ timeout: 15_000 }); // 21 items is more to release/delete than the small bulk-delete test above
 });
 
 test('a new item can be translated from the quick-translate screen', async ({ page }) => {
@@ -823,7 +833,9 @@ async function addFirstItemAndOpenBasket(page: Page) {
   await page.goto('/vi/menu?q=tiramisu');
   await page.locator('article a').first().click();
   await page.locator('main').getByRole('button', { name: 'Thêm vào giỏ đặt' }).first().click();
-  await expect(page.locator('main').getByRole('button', { name: /Đã thêm/ }).first()).toBeVisible();
+  // the confirmation label only shows for 1.5s (AddToBasketButton); a generous timeout here is about giving a slow
+  // machine time to process the click and re-render at all, not about the label's own on-screen duration.
+  await expect(page.locator('main').getByRole('button', { name: /Đã thêm/ }).first()).toBeVisible({ timeout: 10_000 });
   await page.goto('/vi/basket');
 }
 

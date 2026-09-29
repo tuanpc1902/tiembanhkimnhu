@@ -62,7 +62,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           start={
             <SocialLinks
               settings={settings}
-              labels={{ facebook: t('footer.fanpageShop'), facebookBao: t('footer.fanpageBao'), zalo: t('common.zalo'), tiktok: t('common.tiktok') }}
+              labels={{ facebook: t('common.facebook'), facebookBao: t('footer.fanpageBao'), zalo: t('float.zalo'), tiktok: t('common.tiktok') }}
             />
           }
           end={
