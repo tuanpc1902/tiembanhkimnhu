@@ -23,6 +23,7 @@ src/db/             schema Drizzle; migrations ở /drizzle (tự chạy khi kh�
 
 ## Luồng dữ liệu tiêu biểu
 - **Tìm món:** URL `?q&cat&sort` → `menu/page.tsx` (server) đọc tham số bằng `request-input` → `searchMenuItems` → `MenuCard`.
+- **Hiện món theo từng đợt:** `menu/page.tsx` (server) tự render toàn bộ `<MenuCard>` (cần `makeT()` → đọc DB, chỉ chạy được ở server) rồi truyền **mảng phần tử JSX đã render** cho `LazyMenuGrid` (`'use client'`) — component này chỉ cắt mảng theo `shown`, không tự import `MenuCard`. Nếu một client component import thẳng `MenuCard`, Next phải gộp cả chuỗi `makeT → db/client → better-sqlite3` vào bundle trình duyệt và vỡ (`Module not found: Can't resolve 'fs'`); đây là lý do bắt buộc phải truyền JSX đã render thay vì dữ liệu thô qua ranh giới server/client này.
 - **Ảnh:** upload → `saveImage` (WebP ≤1600px, tên = hash) → DB lưu đường dẫn; hiển thị `SmartImage` → `/uploads/…?w=` → `getResizedImage` (cache ở thư mục tạm).
 - **Xoá ảnh:** `releaseImage` chỉ xoá file khi không còn hàng nào dùng (món, ảnh phụ, bìa bài, thư viện, ảnh trang chủ, hoặc nhúng trong nội dung Markdown).
 - **Liên hệ:** form (client) → `submitContactAction` (server) → honeypot → rate limit → `saveMessage`.

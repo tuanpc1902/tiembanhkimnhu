@@ -55,6 +55,7 @@ export const DEFAULT_STRINGS: Record<string, { vi: string; en: string }> = {
   'menu.reset': { vi: 'Xoá bộ lọc', en: 'Clear filters' },
   'menu.noResults': { vi: 'Không có món nào phù hợp.', en: 'No items match.' },
   'menu.resultsCount': { vi: 'món phù hợp', en: 'matching items' },
+  'menu.loadMore': { vi: 'Xem thêm ({remaining} món)', en: 'Show more ({remaining} items)' },
   'item.back': { vi: '← Thực đơn', en: '← Menu' },
   'item.related': { vi: 'Món cùng loại', en: 'You may also like' },
   'item.order': { vi: 'Đặt bánh này', en: 'Order this cake' },

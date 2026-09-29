@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactButtons } from '@/components/ContactButtons';
 import { MenuCard } from '@/components/MenuCard';
+import { LazyMenuGrid } from '@/components/menu/LazyMenuGrid';
 import { firstString, intParam } from '@/lib/request-input';
 import { flattenCategoryTree, listCategoryTree } from '@/lib/content/categories';
 import { getMenuSections, MENU_SORTS, searchMenuItems, type MenuSort } from '@/lib/content/menu-browse';
@@ -78,10 +79,8 @@ export default async function MenuPage({ params, searchParams }: Props) {
             <p className="mt-6 text-sm text-cocoa/75">
               {results.length} {t('menu.resultsCount')}
             </p>
-            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {results.map((item) => (
-                <MenuCard key={item.id} item={item} locale={locale} />
-              ))}
+            <div className="mt-4">
+              <LazyMenuGrid cards={results.map((item) => <MenuCard key={item.id} item={item} locale={locale} />)} loadMoreLabel={t('menu.loadMore')} />
             </div>
           </>
         )
@@ -99,11 +98,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
           {sections.map((s) => (
             <section key={s.categoryId} id={s.slug} className="mt-12 scroll-mt-24">
               <h2 className="mb-5 text-2xl font-bold">{s.title}</h2>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {s.items.map((item) => (
-                  <MenuCard key={item.id} item={item} locale={locale} />
-                ))}
-              </div>
+              <LazyMenuGrid cards={s.items.map((item) => <MenuCard key={item.id} item={item} locale={locale} />)} loadMoreLabel={t('menu.loadMore')} />
             </section>
           ))}
         </>

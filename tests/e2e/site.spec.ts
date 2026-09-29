@@ -219,6 +219,35 @@ test('bulk delete removes only the chosen items, and only after a confirmation',
   await expect(page.getByText('Giữ lại e2e')).toBeVisible();
 });
 
+test('the menu page reveals items a page at a time instead of all at once', async ({ page }) => {
+  test.setTimeout(180_000);
+  await login(page);
+  // 21 items is one more than a page (20): enough to force a "load more" button regardless of what other
+  // tests have already added to the demo menu.
+  for (let i = 0; i < 21; i++) {
+    await page.goto('/admin/menu/new');
+    await page.locator('#categoryId').selectOption({ index: 1 });
+    await page.getByLabel('Giá (VND)').fill('1000');
+    await page.getByLabel('Tên món', { exact: true }).fill(`Món phân trang e2e ${String(i).padStart(2, '0')}`);
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/menu\?saved=1$/);
+  }
+
+  // sorting by name puts every item (every category) in one flat, predictable list: exactly the LazyMenuGrid path
+  // the unfiltered "browse by category" view also uses, without depending on which category ended up biggest.
+  await page.goto('/vi/menu?sort=name');
+  const cards = page.locator('main article');
+  await expect(cards).toHaveCount(20);
+  const more = page.getByRole('button', { name: /Xem thêm/ });
+  await expect(more).toBeVisible();
+  await expect(more).toContainText(/\(\d+ món\)/);
+
+  // click "load more" until every item is shown, then check the specific ones we care about landed
+  while (await more.isVisible()) await more.click();
+  await expect(cards.filter({ hasText: 'Món phân trang e2e 00' })).toBeVisible();
+  await expect(cards.filter({ hasText: 'Món phân trang e2e 20' })).toBeVisible();
+});
+
 test('a new item can be translated from the quick-translate screen', async ({ page }) => {
   await login(page);
   await page.goto('/admin/menu/new');
