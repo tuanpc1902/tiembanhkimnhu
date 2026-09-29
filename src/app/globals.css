@@ -7,6 +7,10 @@
   --color-caramel-dark: #8a5522;
   --color-cocoa: #4a2f22;
   --color-berry: #b5483a;
+  /* Fixed brand brown for chrome that stays dark in both themes (top bar, floating buttons): never overridden below. */
+  --color-espresso: #4a2f22;
+  /* Card/form surface, separate from `white` (see the dark-mode block below for why). */
+  --color-surface: #fff;
   --font-serif: var(--font-serif-loaded, Georgia), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-sans-loaded, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -33,6 +37,37 @@
   --text-4xl--line-height: 1.25;
   --text-5xl: clamp(2rem, 1.5rem + 2.6vw, 3rem);
   --text-5xl--line-height: 1.2;
+}
+
+/*
+ * Dark mode: only the values change, never the utility classes. Every `bg-cream`, `text-cocoa`, `bg-white`,
+ * `bg-blue-100`… everywhere in the app reads these same custom properties, so re-pointing them here re-skins the
+ * whole site without touching component code. `data-theme` is set by an inline script (see theme-script.ts) before
+ * the page paints, so there is no flash of the wrong theme; it is the only source of truth (no `@media` layer).
+ * `--color-espresso` is deliberately absent from this list: the top bar and floating buttons must stay the same
+ * dark brown in both themes, so they use it instead of `--color-cocoa`.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-cream: #1b120c;
+  --color-butter: #2a1c14;
+  --color-caramel: #d7a06a;
+  --color-caramel-dark: #dd9a52;
+  --color-cocoa: #f0e2cf;
+  --color-berry: #dd6a5a;
+  /*
+   * Card/form surfaces (`bg-surface`, replacing literal `bg-white`) and the few default-palette colours the app
+   * uses for status chips. `--color-white` itself is deliberately left alone: it is also used as white text/rings
+   * on still-colourful buttons and on the always-dark top bar, which must stay white in both themes.
+   */
+  --color-surface: #241811;
+  --color-blue-100: #1e3a5f;
+  --color-blue-900: #bfdbfe;
+  --color-green-50: #16241b;
+  --color-green-100: #1c2e20;
+  --color-green-700: #4ade80;
+  --color-green-800: #86efac;
+  --color-green-900: #bbf7d0;
 }
 
 @layer base {

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: makeT(await resolveLocale(params))('account.title'), robots: { index: false } };
 }
 
-const card = 'rounded-2xl border border-cocoa/10 bg-white p-6 shadow-sm';
+const card = 'rounded-2xl border border-cocoa/10 bg-surface p-6 shadow-sm';
 
 export default async function AccountPage({ params }: Props) {
   const locale = await resolveLocale(params);

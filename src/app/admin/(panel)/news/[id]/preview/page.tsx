@@ -50,7 +50,7 @@ export default async function PostPreviewPage({
         {post.publishedAt && <p className="mt-2 text-sm text-cocoa/75">{formatDate(post.publishedAt, lang)}</p>}
         {post.coverImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/uploads/${post.coverImage}`} alt="" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" />
+          <img src={`/uploads/${post.coverImage}`} alt="" loading="lazy" decoding="async" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" />
         )}
         <div className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: renderMarkdown(pick('body')) }} />
       </article>

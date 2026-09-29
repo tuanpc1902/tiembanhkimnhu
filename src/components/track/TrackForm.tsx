@@ -12,7 +12,7 @@ type Labels = Record<
 >;
 
 const STATUS_STYLE = { new: 'bg-butter', confirmed: 'bg-blue-100 text-blue-900', done: 'bg-green-100 text-green-900', cancelled: 'bg-cocoa/10 text-cocoa/75' } as const;
-const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-white px-4 py-2.5';
+const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-surface px-4 py-2.5';
 
 /** Look an order up by code + phone. Submitted through onSubmit so the typed values survive an error. */
 export function TrackForm({ locale, labels }: { locale: Locale; labels: Labels }) {
@@ -57,7 +57,7 @@ export function TrackForm({ locale, labels }: { locale: Locale; labels: Labels }
 
   return (
     <div className="space-y-6">
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm">
+      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-cocoa/10 bg-surface p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="tr-code" className="text-sm font-semibold">{labels.code}</label>
@@ -78,7 +78,7 @@ export function TrackForm({ locale, labels }: { locale: Locale; labels: Labels }
       </form>
 
       {order && (
-        <section className="rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm" aria-label={`${labels.orderCode} ${order.code}`} data-testid="tracked-order">
+        <section className="rounded-2xl border border-cocoa/10 bg-surface p-5 shadow-sm" aria-label={`${labels.orderCode} ${order.code}`} data-testid="tracked-order">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <p className="font-semibold">{labels.orderCode} {order.code}</p>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[order.status]}`}>{labels[`status.${order.status}`]}</span>

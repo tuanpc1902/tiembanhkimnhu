@@ -32,7 +32,7 @@ export function PostForm({ post }: { post?: PostFormModel }) {
         <Field label="Ảnh bìa" name="image" type="file" hint="JPG, PNG, WebP hoặc GIF, tối đa 10 MB." />
         {post?.coverImage && (
           <div className="mt-2 flex items-center gap-3">
-            <img src={`/uploads/${post.coverImage}`} alt="" className="h-16 w-24 rounded-lg object-cover" />
+            <img src={`/uploads/${post.coverImage}`} alt="" loading="lazy" decoding="async" className="h-16 w-24 rounded-lg object-cover" />
             <Check label="Xoá ảnh bìa hiện tại" name="removeImage" />
           </div>
         )}

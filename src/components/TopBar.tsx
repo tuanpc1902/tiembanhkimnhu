@@ -9,7 +9,8 @@ import type { ReactNode } from 'react';
 export function TopBar({ text, start, end }: { text: string; start?: ReactNode; end?: ReactNode }) {
   const message = text.trim();
   return (
-    <div data-testid="top-bar" className="bg-cocoa text-cream">
+    // Fixed dark brown regardless of theme (see globals.css): bg-cocoa/text-cream would flip with dark mode.
+    <div data-testid="top-bar" className="bg-espresso text-[#fbf5ea]">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-1.5 sm:grid-cols-[1fr_auto_1fr] min-[1440px]:max-w-7xl">
         <div className="col-start-1 row-start-1 justify-self-start">{start}</div>
         {message && (

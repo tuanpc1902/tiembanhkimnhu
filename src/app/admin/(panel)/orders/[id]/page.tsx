@@ -30,7 +30,7 @@ export default async function AdminOrderPage({ params }: Props) {
         <PrintButton label="In đơn" />
       </div>
 
-      <article className="space-y-4 rounded-2xl border border-cocoa/10 bg-white p-6 print:border-0 print:p-0">
+      <article className="space-y-4 rounded-2xl border border-cocoa/10 bg-surface p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-3xl font-bold">Đơn {order.code}</h1>
           <span className="rounded-full bg-butter px-3 py-0.5 text-sm font-semibold">{LABEL[order.status]}</span>

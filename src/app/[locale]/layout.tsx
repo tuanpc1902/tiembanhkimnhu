@@ -9,9 +9,11 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SocialLinks } from '@/components/SocialLinks';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { TopBar } from '@/components/TopBar';
 import { telHref } from '@/lib/content/settings';
 import { makeT } from '@/lib/i18n/ui-strings';
+import { THEME_INIT_SCRIPT } from '@/lib/theme-script';
 import '../globals.css';
 
 export const dynamic = 'force-dynamic';
@@ -48,12 +50,30 @@ export default async function LocaleLayout({ children, params }: Props) {
   const settings = getSettings(locale);
   const t = makeT(locale);
   return (
-    <html lang={locale} className={`${serif.variable} ${sans.variable}`}>
+    // suppressHydrationWarning: the inline script below sets data-theme on this element before hydration, on purpose.
+    <html lang={locale} className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Resolves light/dark before the first paint, so there is no flash of the wrong theme. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <TopBar
           text={settings.topBar}
-          start={<SocialLinks settings={settings} labels={{ facebook: 'Facebook', zalo: 'Zalo', tiktok: 'TikTok' }} />}
-          end={<LanguageSwitcher locale={locale} label={t('lang.label')} />}
+          start={
+            <SocialLinks
+              settings={settings}
+              labels={{ facebook: t('common.facebook'), facebookBao: t('footer.fanpageBao'), zalo: t('float.zalo'), tiktok: t('common.tiktok') }}
+            />
+          }
+          end={
+            <div className="flex items-center gap-2">
+              <ThemeToggle
+                labels={{ switchToLight: t('theme.toLight'), switchToDark: t('theme.toDark') }}
+                className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-sm hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fbf5ea]"
+              />
+              <LanguageSwitcher locale={locale} label={t('lang.label')} />
+            </div>
+          }
         />
         <SiteHeader locale={locale} />
         {children}

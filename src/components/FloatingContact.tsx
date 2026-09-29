@@ -24,7 +24,7 @@ export function FloatingContact({ phoneHref, zalo, facebook, labels }: Props) {
   return (
     <div className="fixed bottom-4 right-4 z-40 flex flex-col items-center gap-2 print:hidden">
       {showTop && (
-        <button type="button" aria-label={labels.top} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`${btn} bg-cocoa`}>
+        <button type="button" aria-label={labels.top} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`${btn} bg-espresso`}>
           ↑
         </button>
       )}

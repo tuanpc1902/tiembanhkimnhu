@@ -8,7 +8,7 @@ type Props = {
   labels: { title: string; name: string; phone: string; email: string; reach: string; message: string; send: string; sending: string };
 };
 
-const input = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-white px-4 py-2.5';
+const input = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-surface px-4 py-2.5';
 
 export function ContactForm({ locale, labels }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -28,7 +28,7 @@ export function ContactForm({ locale, labels }: Props) {
         const data = new FormData(e.currentTarget);
         startTransition(() => dispatch(data));
       }}
-      className="space-y-4 rounded-2xl border border-cocoa/10 bg-white p-6 shadow-sm">
+      className="space-y-4 rounded-2xl border border-cocoa/10 bg-surface p-6 shadow-sm">
       <h2 className="text-2xl font-bold">{labels.title}</h2>
       <input type="hidden" name="locale" value={locale} />
       {/* Honeypot: invisible to people and assistive tech, tempting to bots. */}

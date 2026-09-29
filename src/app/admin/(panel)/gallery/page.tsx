@@ -24,7 +24,7 @@ export default async function AdminGalleryPage() {
             id: g.id,
             content: (
               <div className="flex flex-wrap items-start gap-4">
-                <img src={`/uploads/${g.image}`} alt="" className="h-24 w-24 rounded-lg object-cover" />
+                <img src={`/uploads/${g.image}`} alt="" loading="lazy" decoding="async" className="h-24 w-24 rounded-lg object-cover" />
                 <div className="min-w-56 flex-1">
                   <CaptionForm id={g.id} vi={g.caption.vi.caption} en={g.caption.en.caption} />
                 </div>

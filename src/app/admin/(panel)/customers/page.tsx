@@ -53,7 +53,7 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
       ) : (
         <ul className="space-y-4">
           {rows.map((c) => (
-            <li key={c.id} className="rounded-2xl border border-cocoa/10 bg-white p-5">
+            <li key={c.id} className="rounded-2xl border border-cocoa/10 bg-surface p-5">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <p className="font-semibold">{c.name}</p>
                 <span className="text-sm text-cocoa/75">Tham gia {formatDate(c.createdAt, 'vi')}</span>

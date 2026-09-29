@@ -12,7 +12,7 @@ type Props = {
   rows?: number;
 };
 
-const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-white px-4 py-2.5';
+const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-surface px-4 py-2.5';
 
 /** Label + input (or textarea) + optional hint, wired together for screen readers. */
 export function TextField({ id, label, name = id, type = 'text', autoComplete, hint, required, maxLength, defaultValue, textarea = false, rows = 3 }: Props) {

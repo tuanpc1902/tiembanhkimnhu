@@ -33,6 +33,8 @@ Khách ở Tây Ninh tìm thấy bánh phù hợp và **gọi/nhắn Zalo đặt
 | U18 | Chủ tiệm xem lịch làm bánh (đơn đang chờ, cần sớm nhất lên đầu), ghi chú nội bộ, in đơn, tải CSV | CSV mở đúng tiếng Việt trong Excel; công thức (`=`, `+`, `-`, `@`) trong tên/ghi chú bị vô hiệu | `admin-orders.test.ts`, `admin-guard-coverage.test.ts`, e2e "pickup or delivery" |
 | U19 | Chủ tiệm quản lý tài khoản khách: tìm, xem số đơn, đặt mật khẩu mới cho khách quên, xoá tài khoản | mật khẩu mới theo cùng quy tắc (8–72 byte); khách bị đăng xuất mọi thiết bị | `customers-admin.test.ts`, e2e "reset a shopper password" |
 | U20 | Chủ tiệm tự đặt logo và biểu tượng tab (favicon) | logo hiện ở đầu trang và trong JSON-LD; ảnh không còn dùng thì bị xoá khỏi ổ đĩa | `settings.test.ts`, `release-image.test.ts`, `admin-content-actions.test.ts`, `seo.test.ts` |
+| U21 | Khách chuyển giao diện sáng/tối | mặc định theo hệ điều hành; không nháy sai màu; lựa chọn được nhớ lại | kiểm tra bằng mắt qua dev server (chưa có test tự động cho theme) |
+| U22 | Trang Thực đơn hiện món theo từng đợt, không render hết cùng lúc | đợt đầu (20 món) vẫn có trong HTML ban đầu; "Xem thêm" bấm tay để hiện thêm | e2e "reveals items a page at a time" |
 
 ## Phi chức năng
 - Responsive từ 320px, không tràn/đè: `scripts/check-layout.mjs` (12 độ rộng) + e2e (320–1600px).

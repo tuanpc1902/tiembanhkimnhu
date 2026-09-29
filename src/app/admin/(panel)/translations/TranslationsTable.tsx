@@ -23,7 +23,7 @@ export function TranslationsTable({ rows }: { rows: StringRow[] }) {
         </label>
       </div>
       <FormMessage />
-      <div className="overflow-x-auto rounded-xl border border-cocoa/10 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-cocoa/10 bg-surface">
         <table className="w-full text-sm">
           <thead className="bg-butter/60 text-left">
             <tr>
@@ -53,7 +53,7 @@ export function TranslationsTable({ rows }: { rows: StringRow[] }) {
           </tbody>
         </table>
       </div>
-      <fieldset className="rounded-xl border border-cocoa/10 bg-white p-4">
+      <fieldset className="rounded-xl border border-cocoa/10 bg-surface p-4">
         <legend className="px-2 text-sm font-semibold">Thêm khoá mới</legend>
         <div className="grid gap-3 md:grid-cols-3">
           <input name="newKey" placeholder="vd: promo.title" aria-label="Khoá mới" className={inputCls} />

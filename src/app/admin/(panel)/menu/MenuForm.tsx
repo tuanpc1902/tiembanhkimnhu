@@ -27,7 +27,7 @@ export function MenuForm({ categories, item }: { categories: Array<{ id: number;
         <Field label="Ảnh" name="image" type="file" hint="JPG, PNG, WebP hoặc GIF, tối đa 10 MB." />
         {item?.image && (
           <div className="mt-2 flex items-center gap-3">
-            <img src={`/uploads/${item.image}`} alt="" className="h-16 w-16 rounded-lg object-cover" />
+            <img src={`/uploads/${item.image}`} alt="" loading="lazy" decoding="async" className="h-16 w-16 rounded-lg object-cover" />
             <Check label="Xoá ảnh hiện tại" name="removeImage" />
           </div>
         )}
@@ -40,7 +40,7 @@ export function MenuForm({ categories, item }: { categories: Array<{ id: number;
           <ul className="mt-2 flex flex-wrap gap-3">
             {item.extraImages.map((rel) => (
               <li key={rel} className="space-y-1 text-center">
-                <img src={`/uploads/${rel}`} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                <img src={`/uploads/${rel}`} alt="" loading="lazy" decoding="async" className="h-16 w-16 rounded-lg object-cover" />
                 <Check label="Xoá" name="removeExtra" value={rel} />
               </li>
             ))}

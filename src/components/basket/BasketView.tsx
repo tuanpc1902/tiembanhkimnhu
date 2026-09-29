@@ -30,7 +30,7 @@ type Placed = { code: string; total: number; hasUnpriced: boolean; signedIn: boo
 const noSubscribe = () => () => {};
 const vietnamNow = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 16);
 const btn = 'rounded-full border border-cocoa/30 px-5 py-2 text-sm font-semibold hover:bg-butter';
-const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-white px-4 py-2.5';
+const control = 'mt-1 w-full rounded-xl border border-cocoa/30 bg-surface px-4 py-2.5';
 
 export function BasketView({ locale, menuHref, contact, order, labels, checkout, customer, links }: Props) {
   const { lines, setQty, remove, clear } = useBasket();
@@ -142,7 +142,7 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
   return (
     <div className="space-y-6">
       <p className="text-sm text-cocoa/75">{labels.hint}</p>
-      <ul className="divide-y divide-cocoa/10 rounded-2xl border border-cocoa/10 bg-white">
+      <ul className="divide-y divide-cocoa/10 rounded-2xl border border-cocoa/10 bg-surface">
         {lines.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
             <Link href={`${menuHref}/${l.id}`} className="min-w-0 flex-1 font-serif text-lg font-semibold hover:underline">
@@ -174,7 +174,7 @@ export function BasketView({ locale, menuHref, contact, order, labels, checkout,
         </p>
       )}
 
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm" aria-labelledby="checkout-title">
+      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-cocoa/10 bg-surface p-5 shadow-sm" aria-labelledby="checkout-title">
         <h2 id="checkout-title" className="text-xl font-bold">
           {checkout.title}
         </h2>

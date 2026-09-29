@@ -38,7 +38,9 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
         <button className={btnGhostCls}>Lọc</button>
       </form>
       {!canReorder && <p className="text-sm text-cocoa/75">Bỏ bộ lọc để kéo thả sắp xếp thứ tự.</p>}
-      {items.length > 0 && <BulkToolbar categories={categories} />}
+      {/* Always mounted, even with zero items: a bulk delete that empties the filtered list must not unmount the
+          very form holding its own "Đã xoá N món." confirmation right as it would show. */}
+      <BulkToolbar categories={categories} />
       {items.length === 0 ? (
         <p>Chưa có món nào.</p>
       ) : (
@@ -51,7 +53,7 @@ export default async function AdminMenuPage({ searchParams }: { searchParams: Pr
             content: (
               <div className="flex items-center gap-3">
                 <input type="checkbox" name="ids" value={i.id} form={BULK_FORM_ID} aria-label={`Chọn ${i.name}`} className="h-4 w-4 shrink-0" />
-                {i.image ? <img src={`/uploads/${i.image}`} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-butter" />}
+                {i.image ? <img src={`/uploads/${i.image}`} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-butter" />}
                 <div className="min-w-0 flex-1">
                   <Link href={`/admin/menu/${i.id}`} className="font-semibold hover:underline">{i.name}</Link>
                   <p className="truncate text-xs text-cocoa/75">{i.categoryName} · {formatPrice(i.price, 'vi') ?? 'Liên hệ'}</p>

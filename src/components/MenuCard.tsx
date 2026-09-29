@@ -12,7 +12,7 @@ export function MenuCard({ item, locale }: { item: LocalizedMenuItem; locale: Lo
   const price = formatPrice(item.price, locale);
   const href = localePath(locale, `/menu/${item.id}`);
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-sm">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-cocoa/10 bg-surface shadow-sm">
       <Link href={href} className="block" aria-label={item.name}>
         <div className="relative">
           <SmartImage src={imageUrl(item.image)} alt={item.name} className="aspect-[4/3] w-full" />

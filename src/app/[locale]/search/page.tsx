@@ -33,7 +33,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
           maxLength={100}
           placeholder={t('search.placeholder')}
           aria-label={t('nav.search')}
-          className="min-w-0 flex-1 rounded-full border border-cocoa/30 bg-white px-5 py-2.5"
+          className="min-w-0 flex-1 rounded-full border border-cocoa/30 bg-surface px-5 py-2.5"
         />
         <button type="submit" className="rounded-full bg-cocoa px-6 py-2.5 text-sm font-semibold text-cream hover:bg-caramel-dark">
           {t('nav.search')}
@@ -61,7 +61,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
               <ul className="space-y-4">
                 {posts.map((p) => (
                   <li key={p.id}>
-                    <Link href={localePath(locale, `/news/${p.slug}`)} className="flex gap-4 rounded-2xl border border-cocoa/10 bg-white p-3 shadow-sm">
+                    <Link href={localePath(locale, `/news/${p.slug}`)} className="flex gap-4 rounded-2xl border border-cocoa/10 bg-surface p-3 shadow-sm">
                       <SmartImage src={imageUrl(p.coverImage)} alt="" sizes="thumb" className="h-24 w-32 shrink-0 rounded-xl" />
                       <div className="min-w-0">
                         <p className="text-xs text-cocoa/75">{p.publishedAt ? formatDate(p.publishedAt, locale) : ''}</p>
