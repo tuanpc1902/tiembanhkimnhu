@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, Playfair_Display } from 'next/font/google';
+import Script from 'next/script';
 import { getSettings } from '@/lib/content/settings';
 import { getConfig } from '@/lib/config';
 import { resolveLocale } from '@/lib/i18n/route';
@@ -52,11 +53,11 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     // suppressHydrationWarning: the inline script below sets data-theme on this element before hydration, on purpose.
     <html lang={locale} className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Resolves light/dark before the first paint, so there is no flash of the wrong theme. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-screen antialiased">
+        {/* Resolves light/dark before the first paint, so there is no flash of the wrong theme. next/script with
+            beforeInteractive (not a plain <script> tag) is Next's documented way to run a script ahead of
+            hydration; it also hoists itself into <head> regardless of where it's rendered. */}
+        <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <TopBar
           text={settings.topBar}
           start={
